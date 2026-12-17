@@ -1,0 +1,7 @@
+subset difficulty format total
+{Pooled} 0.0175 0.4965 0.5140
+{DeepMath} 0.0317 0.3773 0.4089
+{GSM8K} 0.0016 0.4290 0.4307
+{MATH} 0.0250 0.6855 0.7105
+{FLEX ref.} 0.0020 0.6582 0.6603
+{LOOSE ref.} 0.0268 0.4232 0.4500
