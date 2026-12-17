@@ -234,3 +234,4 @@ report/*.fls
 report/*.out
 report/*.synctex.gz
 report/*.pdf
+report/*.xdv

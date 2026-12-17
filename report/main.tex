@@ -35,7 +35,7 @@ email@example.com}}
 \maketitle
 
 \begin{abstract}
-Group Relative Policy Optimization (GRPO) scores $k$ completions per prompt with an automatic verifier. A recent study reported a within-group verifier-error correlation of $\rho=0.530$ on Qwen2.5-1.5B rollouts, which corresponds to an effective sample size of 1.70 of 8. It left open whether the correlation reflects shared prompt difficulty or shared answer format. We answer this question. First, we show that completions sampled independently and scored by a deterministic verifier have zero correlation given the prompt, so the reported value is entirely between-prompt variance in error rates. Second, we reproduce the result on 49,864 independently sampled groups ($\rho=0.514$, 95\% CI $[0.495,0.533]$). Third, we decompose the between-prompt variance using moment estimators that are exactly unbiased under 8-sample binomial noise and that we validate on synthetic data. Differences in solve rate explain only 3.4\% of $\rho$; the remaining 96.6\% is variation in format failure among prompts with the same solve rate. Format failure is nearly all-or-nothing per prompt and is driven by mismatches between the gold answer's rendering and the policy's habitual rendering (e.g., \texttt{\bs dfrac} vs.\ \texttt{\bs frac}). The errors are therefore a fixed per-prompt bias rather than correlated noise.
+Group Relative Policy Optimization (GRPO) scores $k$ completions per prompt with an automatic verifier. A recent study reported a within-group verifier-error correlation of $\rho=0.530$ on Qwen2.5-1.5B rollouts, which corresponds to an effective sample size of 1.70 of 8. It left open whether the correlation reflects shared prompt difficulty or shared answer format. We answer this question. First, we show that completions sampled independently and scored by a deterministic verifier have zero correlation given the prompt, so the reported value is entirely between-prompt variance in error rates. Second, we reproduce the result on 49,864 independently sampled groups ($\rho=0.514$, 95\% CI $[0.495,0.533]$). Third, we decompose the between-prompt variance using moment estimators that are exactly unbiased under 8-sample binomial noise and that we validate on synthetic data. Differences in solve rate explain only 3.4\% of $\rho$; the remaining 96.6\% is variation in format failure among prompts with the same solve rate. Format failure is nearly all-or-nothing per prompt and is driven by mismatches between the gold answer's rendering and the policy's habitual rendering (e.g., \texttt{\bs dfrac} vs.\ \texttt{\bs frac}). A causal ablation of the verifier's normalisation rules attributes 84\% of the between-prompt error variance to two string conventions, spaces and \texttt{\bs dfrac}. Normalising them removes 88\% of errors yet raises $\rho$ to 0.589, showing that $\rho$ does not measure how severe verifier error is. The errors are therefore a fixed per-prompt bias rather than correlated noise.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -55,6 +55,7 @@ This report carries out that separation. Our contributions are:
 \item An independent reproduction on 49,864 groups from the author's prompt pool, which recovers $\rho=0.514$ and identifies the exact error definition in the author's code.
 \item A decomposition of $\rho$ into a solve-rate part and a format part, using moment estimators that are exactly unbiased under 8-sample binomial noise. On synthetic data the estimators recover planted components to within $2\times10^{-4}$.
 \item The finding that solve rate explains only 3.4\% of $\rho$, and that the rest comes from format failure that is nearly all-or-nothing per prompt and is driven by how the gold answer is written.
+\item A causal ablation of the verifier's six normalisation rules, which attributes 49.5\% of the between-prompt error variance to spaces and 34.5\% to \texttt{\bs dfrac}, and shows that $\rho$ rises when most errors are removed.
 \end{enumerate}
 
 % ======================================================================
@@ -330,14 +331,48 @@ Fig.~\ref{fig:decomp} repeats the decomposition by data source and by reference 
 \label{fig:decomp}
 \end{figure}
 
+\subsection{Normalisation ablation}\label{sec:ablation}
+\vf{loose} is \vf{strict} plus six string rules: strip a trailing period, remove spaces, remove commas, remove \texttt{\bs left}/\texttt{\bs right}, remove \texttt{\$}, and rewrite \texttt{\bs dfrac} and \texttt{\bs tfrac} as \texttt{\bs frac}. We added every subset of these rules to \vf{strict}, applied to the gold answer, the completion, or both, while holding the reference verdicts and the completions fixed. Only the verifier changes, so each rule's effect is causal for this corpus. With all six rules on both sides, the modified \vf{strict} equals \vf{loose} on all 398\,912 completions, and no rule made \vf{strict} accept an answer the reference rejects.
+
+$\rho$ is a ratio whose denominator $\mu(1-\mu)$ also changes under normalisation, so we attribute effects on its numerator $\Var(\pi)$, the covariance between two completions' errors in a group (baseline 0.00727). Table~\ref{tab:ablation} reports each rule's Shapley value, its marginal effect averaged over all 64 subsets, so the values add up exactly to the total change. Intervals come from 1,000 group resamples.
+
+\begin{table}[t]
+\centering
+\caption{Effect of the normalisation rules (both sides).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Rule & $\Var(\pi)$ removed [95\% CI] & Errors & $\Delta\rho$ \\
+\midrule
+Spaces & \textbf{49.5\%} $[45.6, 53.5]$ & 38.3\% & $-0.090$ \\
+\texttt{\bs dfrac}$\to$\texttt{\bs frac} & \textbf{34.5\%} $[30.7, 38.2]$ & 43.6\% & $+0.095$ \\
+Commas & 0.9\% $[0.2, 1.9]$ & 1.1\% & $+0.005$ \\
+Trailing period & 0.6\% $[0.1, 1.3]$ & 4.0\% & $+0.056$ \\
+\texttt{\bs left}/\texttt{\bs right} & 0.4\% $[0.1, 0.7]$ & 0.5\% & $+0.004$ \\
+\texttt{\$} & 0.0\% & 0.2\% & $+0.005$ \\
+\midrule
+All six & \textbf{85.7\%} & 87.7\% & $+0.075$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Spaces and \texttt{\bs dfrac} together account for 84\% of $\Var(\pi)$. Applying the rules to one side at a time shows where each comes from. \texttt{\bs dfrac} is a gold-side problem: 8.7\% of gold answers use it but only 0.05\% of accepted completions do, and normalising the gold side alone removes its full effect (66.7\% of $\Var(\pi)$ remains, against 66.1\% with both sides). Spaces appear on both sides inconsistently (9.6\% of gold answers, 4.7\% of accepted completions). Removing them from only one side \emph{raises} $\Var(\pi)$ by 13--40\%, because it breaks matches that were exact before. Applying all six rules to one side only raises $\Var(\pi)$ by 9\% (gold) or 35\% (completions).
+
+After all six rules, 0.18\% of completions are still errors, in 206 groups that use \vf{flex} as the reference. They are mostly trailing decimal zeros produced for a whole prompt at once (gold \texttt{4}, completion \texttt{4.00}), plus a few fraction--decimal equivalences. Because these errors are even more concentrated in a few prompts, $\rho$ \emph{rises} from 0.514 to 0.589 $[0.533, 0.636]$ even though 88\% of the errors are gone.
+
 % ======================================================================
 \section{Discussion}
 
 \subsection{Bias, not correlated noise}
 The original study's practical concern holds: averaging over $k$ completions does not cancel these errors. The mechanism is different from the one the independence framing suggests. The errors are not noise that happens to be correlated. They are a fixed per-prompt bias, $\pi_g=s_g f_g$, in which $f_g$ is near 0 or near 1 and is set mainly by the gold answer's rendering. For about 1 in 27 well-solved prompts, every correct answer is rejected. The Kish effective sample size of 1.74 describes repeated measurement of that bias, not a loss of information about the policy.
 
+\subsection{$\rho$ does not measure severity}
+Removing 88\% of the errors raised $\rho$ (Section~\ref{sec:ablation}). A deterministic per-prompt bias produces a high ICC at any error rate, because $\rho$ measures how concentrated errors are across prompts, not how many there are. Neither $\rho$ nor the Kish effective sample size derived from it indicates how much a verifier harms training. The error rate, $\Var(\pi)$, or the number of affected groups are better summaries.
+
 \subsection{Implications for mitigation}
-A bias that depends only on the prompt's gold string is not removed by decorrelating completions or by ensembling verifiers. It is removed by normalising the gold answer and the completion before comparison, for example mapping \texttt{\bs dfrac} to \texttt{\bs frac} and removing spaces, as \vf{loose} already does. Noise-correction methods calibrated on a population-level false-negative rate~\cite{cai2025noisy,elmansouri2025noise} would spread a correction across all prompts, while the error sits in a small identifiable subset.
+A bias that depends only on the prompt's gold string is not removed by decorrelating completions or by ensembling verifiers. It is removed by normalising the gold answer and the completion before comparison. The ablation shows that two rules, removing spaces and mapping \texttt{\bs dfrac} to \texttt{\bs frac}, remove 84\% of the between-prompt error variance, and that normalisation must be applied to both sides. Noise-correction methods calibrated on a population-level false-negative rate~\cite{cai2025noisy,elmansouri2025noise} would spread a correction across all prompts, while the error sits in a small identifiable subset.
 
 \subsection{Relation to a controlled pilot}
 In a pilot with three triangle prompts that shared one answer form, solve rate explained 69\% of the between-prompt component. The two results agree: when prompts share a format by design, little format variation remains to explain. Across the full pool, gold answers are written in many ways, and that variation dominates.
@@ -348,14 +383,14 @@ In a pilot with three triangle prompts that shared one answer form, solve rate e
 \begin{itemize}
 \item \emph{Difficulty is relative to the reference verifier.} A correct answer that \vf{loose} or \vf{flex} cannot match counts as unsolved, so reference format failures are counted as difficulty. This mainly moves variance from format into difficulty, so 3.4\% is more likely an overestimate than an underestimate. A check with a stronger equivalence test has not yet been run.
 \item \emph{The error is the paper's verifier-disagreement proxy}, not error against human correctness labels. Our result concerns the quantity the paper reports.
-\item \emph{The format component is prompt-level.} It combines the gold answer's rendering with the policy's rendering habits for that prompt. The examples point to the gold rendering, but we have not yet split the component with a gold-form covariate, which would be fixed before any sampling.
+\item \emph{The ablation holds the reference fixed.} It explains the paper's proxy error through the rules \vf{loose} applies, and does not test rules the reference itself lacks. The remaining errors include at least one false acceptance by \vf{flex}, whose $10^{-4}$ tolerance matches \texttt{27200} to \texttt{27201}.
 \item \emph{One policy and one sampling configuration.} Difficulty and format habits are both properties of Qwen2.5-1.5B at temperature 0.9.
 \end{itemize}
 
 % ======================================================================
 \section{Conclusion}
 
-The within-group verifier-error correlation reported for GRPO rollouts is a between-prompt quantity: with i.i.d.\ sampling, completions of one prompt are independent. On 49,864 reproduction groups, differences in solve rate explain only 3.4\% of it. The rest comes from format failure that is nearly all-or-nothing per prompt and is driven by mismatches between the gold answer's rendering and the policy's. Verifier error in this setting is best treated as a correctable per-prompt bias, to be addressed by normalising answers rather than by modelling correlation among completions.
+The within-group verifier-error correlation reported for GRPO rollouts is a between-prompt quantity: with i.i.d.\ sampling, completions of one prompt are independent. On 49,864 reproduction groups, differences in solve rate explain only 3.4\% of it. The rest comes from format failure that is nearly all-or-nothing per prompt and is driven by mismatches between the gold answer's rendering and the policy's. Two string conventions, spaces and \texttt{\bs dfrac}, account for 84\% of the between-prompt error variance, and normalising both sides removes 88\% of errors while $\rho$ rises. Verifier error in this setting is best treated as a correctable per-prompt bias, measured by its rate rather than its ICC, and addressed by normalising answers rather than by modelling correlation among completions.
 
 \section*{Code and Data Availability}
 Analysis scripts and per-run outputs are available at [repository URL].

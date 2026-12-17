@@ -50,7 +50,7 @@ email@example.com}}
 \maketitle
 
 \begin{abstract}
-Group Relative Policy Optimization (GRPO) chấm $k$ lời giải cho mỗi đề bài bằng một bộ kiểm chứng (verifier) tự động. Một nghiên cứu gần đây báo cáo hệ số tương quan lỗi của bộ kiểm chứng trong cùng nhóm là $\rho=0.530$ trên các lời giải của Qwen2.5-1.5B, tương ứng với cỡ mẫu hiệu dụng chỉ 1.70 trên 8. Nghiên cứu đó chưa trả lời được tương quan này phản ánh độ khó chung của đề bài hay định dạng đáp án chung. Báo cáo này trả lời câu hỏi đó. Thứ nhất, chúng tôi chỉ ra rằng các lời giải được lấy mẫu độc lập và chấm bằng bộ kiểm chứng tất định có tương quan bằng không khi biết đề bài, nên giá trị được báo cáo hoàn toàn là phương sai giữa các đề bài của tỷ lệ lỗi. Thứ hai, chúng tôi tái lập kết quả trên 49\,864 nhóm được lấy mẫu độc lập ($\rho=0.514$, khoảng tin cậy 95\% $[0.495,0.533]$). Thứ ba, chúng tôi phân rã phương sai giữa các đề bài bằng các ước lượng mômen không chệch chính xác dưới nhiễu nhị thức của 8 mẫu, đã được kiểm định trên dữ liệu mô phỏng. Khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của $\rho$; 96.6\% còn lại là biến thiên của lỗi định dạng giữa các đề bài có cùng tỷ lệ giải đúng. Lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài và bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết quen thuộc của mô hình (ví dụ \texttt{\bs dfrac} so với \texttt{\bs frac}). Vì vậy, các lỗi này là một thiên lệch cố định theo đề bài chứ không phải nhiễu có tương quan.
+Group Relative Policy Optimization (GRPO) chấm $k$ lời giải cho mỗi đề bài bằng một bộ kiểm chứng (verifier) tự động. Một nghiên cứu gần đây báo cáo hệ số tương quan lỗi của bộ kiểm chứng trong cùng nhóm là $\rho=0.530$ trên các lời giải của Qwen2.5-1.5B, tương ứng với cỡ mẫu hiệu dụng chỉ 1.70 trên 8. Nghiên cứu đó chưa trả lời được tương quan này phản ánh độ khó chung của đề bài hay định dạng đáp án chung. Báo cáo này trả lời câu hỏi đó. Thứ nhất, chúng tôi chỉ ra rằng các lời giải được lấy mẫu độc lập và chấm bằng bộ kiểm chứng tất định có tương quan bằng không khi biết đề bài, nên giá trị được báo cáo hoàn toàn là phương sai giữa các đề bài của tỷ lệ lỗi. Thứ hai, chúng tôi tái lập kết quả trên 49\,864 nhóm được lấy mẫu độc lập ($\rho=0.514$, khoảng tin cậy 95\% $[0.495,0.533]$). Thứ ba, chúng tôi phân rã phương sai giữa các đề bài bằng các ước lượng mômen không chệch chính xác dưới nhiễu nhị thức của 8 mẫu, đã được kiểm định trên dữ liệu mô phỏng. Khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của $\rho$; 96.6\% còn lại là biến thiên của lỗi định dạng giữa các đề bài có cùng tỷ lệ giải đúng. Lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài và bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết quen thuộc của mô hình (ví dụ \texttt{\bs dfrac} so với \texttt{\bs frac}). Một phép loại bỏ có nhân quả đối với các quy tắc chuẩn hóa của bộ kiểm chứng quy 84\% phương sai lỗi giữa các đề bài cho hai quy ước chuỗi: khoảng trắng và \texttt{\bs dfrac}. Chuẩn hóa chúng loại bỏ 88\% số lỗi nhưng lại làm $\rho$ tăng lên 0.589, cho thấy $\rho$ không đo mức độ nghiêm trọng của lỗi bộ kiểm chứng. Vì vậy, các lỗi này là một thiên lệch cố định theo đề bài chứ không phải nhiễu có tương quan.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -70,6 +70,7 @@ Báo cáo này thực hiện việc tách đó. Các đóng góp gồm:
 \item Một lần tái lập độc lập trên 49\,864 nhóm từ tập đề bài của tác giả, cho $\rho=0.514$, đồng thời xác định chính xác định nghĩa lỗi trong mã nguồn của tác giả.
 \item Một phép phân rã $\rho$ thành phần do tỷ lệ giải đúng và phần do định dạng, dùng các ước lượng mômen không chệch chính xác dưới nhiễu nhị thức của 8 mẫu. Trên dữ liệu mô phỏng, các ước lượng khôi phục các thành phần đã cài sẵn với sai số dưới $2\times10^{-4}$.
 \item Phát hiện rằng tỷ lệ giải đúng chỉ giải thích 3.4\% của $\rho$; phần còn lại đến từ lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài, do cách viết đáp án chuẩn quyết định.
+\item Một phép loại bỏ có nhân quả đối với sáu quy tắc chuẩn hóa của bộ kiểm chứng, quy 49.5\% phương sai lỗi giữa các đề bài cho khoảng trắng và 34.5\% cho \texttt{\bs dfrac}, đồng thời cho thấy $\rho$ tăng khi phần lớn lỗi bị loại bỏ.
 \end{enumerate}
 
 % ======================================================================
@@ -347,14 +348,48 @@ Hình~\ref{fig:decomp} lặp lại phép phân rã theo nguồn dữ liệu và 
 \label{fig:decomp}
 \end{figure}
 
+\subsection{Loại bỏ từng quy tắc chuẩn hóa}\label{sec:ablation}
+\vf{loose} là \vf{strict} cộng thêm sáu quy tắc chuỗi: bỏ dấu chấm ở cuối, bỏ khoảng trắng, bỏ dấu phẩy, bỏ \texttt{\bs left}/\texttt{\bs right}, bỏ \texttt{\$}, và đổi \texttt{\bs dfrac}, \texttt{\bs tfrac} thành \texttt{\bs frac}. Chúng tôi thêm mọi tập con của các quy tắc này vào \vf{strict}, áp dụng cho đáp án chuẩn, cho lời giải, hoặc cho cả hai, trong khi giữ nguyên phán quyết tham chiếu và các lời giải. Chỉ bộ kiểm chứng thay đổi, nên tác động của mỗi quy tắc là nhân quả trên kho dữ liệu này. Khi áp dụng cả sáu quy tắc cho cả hai phía, \vf{strict} đã sửa đổi trùng với \vf{loose} trên toàn bộ 398\,912 lời giải, và không quy tắc nào khiến \vf{strict} chấp nhận một đáp án mà bộ tham chiếu bác bỏ.
+
+$\rho$ là một tỷ số có mẫu số $\mu(1-\mu)$ cũng thay đổi khi chuẩn hóa, nên chúng tôi quy tác động lên tử số $\Var(\pi)$, tức hiệp phương sai giữa lỗi của hai lời giải trong cùng nhóm (giá trị ban đầu 0.00727). Bảng~\ref{tab:ablation} báo cáo giá trị Shapley của mỗi quy tắc, tức tác động biên trung bình trên cả 64 tập con, nên tổng các giá trị bằng đúng tổng thay đổi. Khoảng tin cậy lấy từ 1\,000 lần lấy mẫu lại theo nhóm.
+
+\begin{table}[t]
+\centering
+\caption{Tác động của các quy tắc chuẩn hóa (cả hai phía).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Quy tắc & $\Var(\pi)$ giảm [KTC 95\%] & Lỗi giảm & $\Delta\rho$ \\
+\midrule
+Khoảng trắng & \textbf{49.5\%} $[45.6, 53.5]$ & 38.3\% & $-0.090$ \\
+\texttt{\bs dfrac}$\to$\texttt{\bs frac} & \textbf{34.5\%} $[30.7, 38.2]$ & 43.6\% & $+0.095$ \\
+Dấu phẩy & 0.9\% $[0.2, 1.9]$ & 1.1\% & $+0.005$ \\
+Dấu chấm cuối & 0.6\% $[0.1, 1.3]$ & 4.0\% & $+0.056$ \\
+\texttt{\bs left}/\texttt{\bs right} & 0.4\% $[0.1, 0.7]$ & 0.5\% & $+0.004$ \\
+\texttt{\$} & 0.0\% & 0.2\% & $+0.005$ \\
+\midrule
+Cả sáu & \textbf{85.7\%} & 87.7\% & $+0.075$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khoảng trắng và \texttt{\bs dfrac} cùng chiếm 84\% $\Var(\pi)$. Áp dụng quy tắc cho từng phía cho thấy nguồn gốc của mỗi loại. \texttt{\bs dfrac} là vấn đề ở phía đáp án chuẩn: 8.7\% đáp án chuẩn dùng nó nhưng chỉ 0.05\% lời giải được chấp nhận dùng, và chỉ cần chuẩn hóa đáp án chuẩn là loại bỏ toàn bộ tác động (còn lại 66.7\% $\Var(\pi)$, so với 66.1\% khi chuẩn hóa cả hai phía). Khoảng trắng xuất hiện ở cả hai phía một cách không nhất quán (9.6\% đáp án chuẩn, 4.7\% lời giải được chấp nhận). Bỏ khoảng trắng chỉ ở một phía lại \emph{làm tăng} $\Var(\pi)$ thêm 13--40\%, vì nó phá vỡ những cặp vốn khớp chính xác. Áp dụng cả sáu quy tắc chỉ cho một phía làm $\Var(\pi)$ tăng 9\% (đáp án chuẩn) hoặc 35\% (lời giải).
+
+Sau cả sáu quy tắc, 0.18\% số lời giải vẫn là lỗi, nằm trong 206 nhóm dùng \vf{flex} làm tham chiếu. Phần lớn là số 0 thừa sau dấu thập phân mà mô hình viết cho cả một đề bài (đáp án chuẩn \texttt{4}, lời giải \texttt{4.00}), cùng một số trường hợp tương đương phân số--thập phân. Vì các lỗi này còn tập trung hơn vào một vài đề bài, $\rho$ lại \emph{tăng} từ 0.514 lên 0.589 $[0.533, 0.636]$ dù 88\% số lỗi đã biến mất.
+
 % ======================================================================
 \section{Thảo luận}
 
 \subsection{Thiên lệch, không phải nhiễu có tương quan}
 Mối lo thực tiễn của nghiên cứu gốc vẫn đúng: lấy trung bình trên $k$ lời giải không triệt tiêu được các lỗi này. Nhưng cơ chế khác với điều mà cách đặt vấn đề theo giả định độc lập gợi ý. Các lỗi không phải là nhiễu tình cờ có tương quan, mà là một thiên lệch cố định theo đề bài, $\pi_g=s_g f_g$, trong đó $f_g$ gần 0 hoặc gần 1 và chủ yếu do cách viết đáp án chuẩn quyết định. Cứ khoảng 27 đề bài được giải tốt thì có 1 đề mà mọi đáp án đúng đều bị bác bỏ. Cỡ mẫu hiệu dụng Kish 1.74 mô tả việc đo lặp lại thiên lệch đó, chứ không phải sự mất mát thông tin về chính sách.
 
+\subsection{$\rho$ không đo mức độ nghiêm trọng}
+Loại bỏ 88\% số lỗi lại làm $\rho$ tăng (Mục~\ref{sec:ablation}). Một thiên lệch tất định theo đề bài tạo ra ICC cao ở mọi tỷ lệ lỗi, vì $\rho$ đo mức độ tập trung của lỗi giữa các đề bài chứ không đo số lượng lỗi. Cả $\rho$ lẫn cỡ mẫu hiệu dụng Kish suy ra từ nó đều không cho biết bộ kiểm chứng gây hại cho việc huấn luyện đến đâu. Tỷ lệ lỗi, $\Var(\pi)$ hoặc số nhóm bị ảnh hưởng là những thước đo tốt hơn.
+
 \subsection{Hàm ý cho việc khắc phục}
-Một thiên lệch chỉ phụ thuộc vào chuỗi đáp án chuẩn của đề bài sẽ không bị loại bỏ bằng cách giải tương quan giữa các lời giải hay kết hợp nhiều bộ kiểm chứng. Nó được loại bỏ bằng cách chuẩn hóa đáp án chuẩn và lời giải trước khi so sánh, ví dụ đổi \texttt{\bs dfrac} thành \texttt{\bs frac} và bỏ khoảng trắng, như \vf{loose} đã làm. Các phương pháp hiệu chỉnh nhiễu dựa trên tỷ lệ âm tính giả ở cấp tổng thể~\cite{cai2025noisy,elmansouri2025noise} sẽ dàn trải phần hiệu chỉnh lên mọi đề bài, trong khi lỗi chỉ nằm ở một tập con nhỏ và xác định được.
+Một thiên lệch chỉ phụ thuộc vào chuỗi đáp án chuẩn của đề bài sẽ không bị loại bỏ bằng cách giải tương quan giữa các lời giải hay kết hợp nhiều bộ kiểm chứng. Nó được loại bỏ bằng cách chuẩn hóa đáp án chuẩn và lời giải trước khi so sánh. Phép loại bỏ cho thấy hai quy tắc, bỏ khoảng trắng và đổi \texttt{\bs dfrac} thành \texttt{\bs frac}, loại bỏ 84\% phương sai lỗi giữa các đề bài, và việc chuẩn hóa phải áp dụng cho cả hai phía. Các phương pháp hiệu chỉnh nhiễu dựa trên tỷ lệ âm tính giả ở cấp tổng thể~\cite{cai2025noisy,elmansouri2025noise} sẽ dàn trải phần hiệu chỉnh lên mọi đề bài, trong khi lỗi chỉ nằm ở một tập con nhỏ và xác định được.
 
 \subsection{Liên hệ với một thí nghiệm thử có kiểm soát}
 Trong một thí nghiệm thử với ba đề bài về tam giác có cùng dạng đáp án, tỷ lệ giải đúng giải thích 69\% thành phần giữa các đề bài. Hai kết quả không mâu thuẫn: khi các đề bài được thiết kế cùng định dạng, còn rất ít biến thiên định dạng để giải thích. Trên toàn bộ tập đề bài, đáp án chuẩn được viết theo nhiều cách khác nhau, và chính biến thiên này chiếm ưu thế.
@@ -365,14 +400,14 @@ Trong một thí nghiệm thử với ba đề bài về tam giác có cùng d�
 \begin{itemize}
 \item \emph{Độ khó là tương đối so với bộ kiểm chứng tham chiếu.} Một đáp án đúng mà \vf{loose} hay \vf{flex} không khớp được sẽ bị tính là chưa giải được, nên lỗi định dạng của chính bộ tham chiếu bị tính vào độ khó. Điều này chủ yếu chuyển phương sai từ định dạng sang độ khó, nên con số 3.4\% nhiều khả năng là ước lượng cao hơn thực tế hơn là thấp hơn. Chưa có phép kiểm tra nào với một phép thử tương đương mạnh hơn.
 \item \emph{Lỗi được dùng là đại lượng thay thế dựa trên sự bất đồng giữa các bộ kiểm chứng của bài báo}, không phải lỗi so với nhãn đúng sai của con người. Kết quả của chúng tôi nói về đại lượng mà bài báo báo cáo.
-\item \emph{Thành phần định dạng ở cấp đề bài.} Nó gộp cả cách viết đáp án chuẩn lẫn thói quen trình bày của mô hình cho đề bài đó. Các ví dụ chỉ ra cách viết đáp án chuẩn, nhưng chúng tôi chưa tách thành phần này bằng một biến giải thích về dạng đáp án chuẩn, vốn được cố định trước khi lấy mẫu.
+\item \emph{Phép loại bỏ giữ cố định bộ tham chiếu.} Nó giải thích lỗi thay thế của bài báo thông qua các quy tắc mà \vf{loose} áp dụng, và không kiểm tra những quy tắc mà chính bộ tham chiếu thiếu. Các lỗi còn lại có ít nhất một trường hợp \vf{flex} chấp nhận sai, do sai số $10^{-4}$ của nó coi \texttt{27200} khớp với \texttt{27201}.
 \item \emph{Một chính sách và một cấu hình lấy mẫu.} Độ khó và thói quen định dạng đều là đặc tính của Qwen2.5-1.5B ở nhiệt độ 0.9.
 \end{itemize}
 
 % ======================================================================
 \section{Kết luận}
 
-Tương quan lỗi bộ kiểm chứng trong nhóm được báo cáo cho các lời giải GRPO là một đại lượng giữa các đề bài: với lấy mẫu i.i.d., các lời giải của cùng một đề bài là độc lập. Trên 49\,864 nhóm tái lập, khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của tương quan này. Phần còn lại đến từ lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài, bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết của mô hình. Trong bối cảnh này, lỗi bộ kiểm chứng nên được xem là một thiên lệch theo đề bài có thể khắc phục, bằng cách chuẩn hóa đáp án thay vì mô hình hóa tương quan giữa các lời giải.
+Tương quan lỗi bộ kiểm chứng trong nhóm được báo cáo cho các lời giải GRPO là một đại lượng giữa các đề bài: với lấy mẫu i.i.d., các lời giải của cùng một đề bài là độc lập. Trên 49\,864 nhóm tái lập, khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của tương quan này. Phần còn lại đến từ lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài, bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết của mô hình. Hai quy ước chuỗi, khoảng trắng và \texttt{\bs dfrac}, chiếm 84\% phương sai lỗi giữa các đề bài, và chuẩn hóa cả hai phía loại bỏ 88\% số lỗi trong khi $\rho$ lại tăng. Trong bối cảnh này, lỗi bộ kiểm chứng nên được xem là một thiên lệch theo đề bài có thể khắc phục, được đo bằng tỷ lệ lỗi thay vì ICC, và được xử lý bằng cách chuẩn hóa đáp án thay vì mô hình hóa tương quan giữa các lời giải.
 
 \section*{Mã nguồn và dữ liệu}
 Mã phân tích và kết quả của từng lần chạy có tại [URL kho mã].
