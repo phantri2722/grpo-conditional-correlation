@@ -1,0 +1,2 @@
+# Analysis (every step after sampling). Tested with Python 3.14 and numpy 2.5.
+numpy>=2.0

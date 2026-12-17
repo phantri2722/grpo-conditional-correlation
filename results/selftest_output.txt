@@ -1,0 +1,26 @@
+quantity                             planted  estimated
+rho_total                             0.4022     0.4022
+rho_difficulty_common_format          0.0397     0.0399
+rho_explained_by_solve_rate           0.0277     0.0272
+rho_format_at_given_difficulty        0.3745     0.3750
+one-way ANOVA ICC (100k groups)                  0.4026
+
+scenario                           rho  true expl.  est. d=4   est. by degree d=1..4
+constant format (f = 0.1)       0.0414      0.0414    0.0419   0.0419 0.0419 0.0419 0.0419
+smooth (main scenario)          0.4022      0.0277    0.0272   0.0216 0.0272 0.0272 0.0272
+step at s = 0.5                 0.3149      0.0356    0.0268   0.0079 0.0187 0.0264 0.0268
+step at s = 0.9                 0.6277      0.2544    0.2068   0.0924 0.1546 0.1942 0.2068
+spike near s = 0                0.3858      0.0148    0.0134   0.0134 0.0134 0.0134 0.0134
+band 0.4 < s < 0.6              0.3789      0.2004    0.1083   0.0178 0.0676 0.0680 0.1083
+
+estimate - planted over 20 independent simulations (mean +- s.e.)
+smooth (main scenario)
+  rho_total                           -0.00000 +- 0.00032   (sd of one run 0.00144)
+  rho_difficulty_common_format        -0.00004 +- 0.00003   (sd of one run 0.00013)
+  rho_explained_by_solve_rate         +0.00002 +- 0.00011   (sd of one run 0.00049)
+  rho_format_at_given_difficulty      -0.00003 +- 0.00035   (sd of one run 0.00158)
+constant format (f = 0.1)
+  rho_total                           -0.00008 +- 0.00011   (sd of one run 0.00051)
+  rho_difficulty_common_format        -0.00001 +- 0.00003   (sd of one run 0.00012)
+  rho_explained_by_solve_rate         -0.00007 +- 0.00005   (sd of one run 0.00022)
+  rho_format_at_given_difficulty      -0.00001 +- 0.00009   (sd of one run 0.00041)

@@ -19,7 +19,7 @@ The paper's error is e = 1[STRICT ≠ reference], where the reference is FLEX if
 
 We add subsets of these rules to STRICT, keep the reference and the completions fixed, and recompute the errors. With all six rules on both sides, the modified STRICT matches LOOSE on all 398,912 completions; the script checks this. Any errors left after that are equivalences only FLEX recognises, in groups that use FLEX as the reference. No rule made STRICT accept an answer the reference rejects.
 
-This is an intervention on the verifier, not an observational comparison, so each rule's effect is causal for this corpus. All 64 rule subsets were evaluated on both sides. Each rule's Shapley value averages its marginal effect over every order of adding rules, so the values add up exactly to the total change. Intervals come from 1,000 resamples of whole groups.
+This is an intervention on the verifier, not an observational comparison, so each rule's effect is an exact counterfactual for this corpus: an accounting over fixed completions, not a statistical estimate of a causal effect. All 64 rule subsets were evaluated on both sides. Each rule's Shapley value averages its marginal effect over every order of adding rules, so the values add up exactly to the total change. Intervals come from 1,000 resamples of whole groups.
 
 **Choice of scale.** ρ = Var(π)/(μ(1 − μ)) is a ratio, and normalisation changes both the numerator and the denominator. The attribution therefore uses the numerator, Var(π). This is the between-prompt variance of the error rate, and it equals the covariance between two completions' errors in the same group. Baseline Var(π) is 0.00727.
 
@@ -86,14 +86,14 @@ Most are trailing decimal zeros, which this policy produces for whole prompts at
 ## Implications
 
 1. **The paper's correlation is mostly two string conventions.** Spaces and `\dfrac` account for 84% of the between-prompt error variance. The rest is mostly trailing decimal zeros. All three can be fixed with simple normalisation applied to both sides before comparison, which LOOSE already does for the first two.
-2. **ρ is the wrong measure of severity.** Removing 88% of the errors raised ρ from 0.514 to 0.589. A deterministic bias for each prompt produces a high ICC at any error rate, so the Kish effective sample size computed from ρ says nothing about how much a verifier harms training. The error rate, Var(π), or the number of affected groups are better summaries.
-3. **This confirms the decomposition.** The format component found earlier is concrete. It is mainly gold answers written with `\dfrac` and spaces, and the change is causal because these are interventions on the verifier with the completions held fixed.
+2. **ρ is the wrong measure of severity.** Removing 88% of the errors with all six rules raised ρ from 0.514 to 0.589, while removing 82% with spaces and `\dfrac` alone lowered it to 0.454. A deterministic bias for each prompt produces a high ICC at any error rate, so the Kish effective sample size computed from ρ says nothing about how much a verifier harms training. The error rate, Var(π), or the number of affected groups are better summaries.
+3. **This confirms the decomposition.** The format component found earlier is concrete. It is mainly gold answers written with `\dfrac` and spaces, and the attribution is exact because only the verifier changes while the completions are held fixed.
 
 ## Caveats
 
 - **The reference is fixed, so the ablation only explains the paper's proxy error.** Rules that the reference itself does not apply are not tested.
 - **Rule order.** Each rule is a substring operation applied in LOOSE's fixed order. The Shapley values average over the order in which rules are *added*, but the order in which they are *applied* to a string stays fixed. For these six rules, application order only matters in edge cases such as `7.5. ` (space after the trailing period).
-- **One policy.** The prevalence of `\dfrac` and spaces in completions reflects Qwen2.5-1.5B's habits. The gold-side shares reflect the 50k prompt pool.
+- **One policy.** The prevalence of `\dfrac` and spaces in completions reflects Qwen2.5-1.5B's habits. The gold-side shares reflect the released prompt pool (49,864 prompts).
 
 ## Reproducing these numbers
 

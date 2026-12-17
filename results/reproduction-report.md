@@ -8,11 +8,11 @@ On our own 49,864 groups, the paper's pooled within-group error correlation repr
 |---|---:|---:|
 | Policy | Qwen2.5-1.5B-Instruct | Qwen2.5-1.5B-Instruct |
 | Sampling | k = 8, temperature 0.9, top-p 0.95 | k = 8, temperature 0.9, top-p 0.95, seed 20260904 |
-| Prompt pool | 50k (GSM8K, MATH, DeepMath) | The author's released 50k pool |
+| Prompt pool | 50k (GSM8K, MATH, DeepMath) | The author's released pool: 49,864 prompts |
 | Complete groups | 24,998 | **49,864** (34,895 DeepMath, 7,496 MATH, 7,473 GSM8K) |
 | Completions | 199,984 | 398,912 |
 
-Our corpus is about twice the paper's because we sampled almost the whole pool. The paper does not say which 24,998 prompts it used. Its per-category group counts are close to half of ours in every category, which fits a roughly random half.
+Our corpus is about twice the paper's because we sampled every prompt in the released pool, and no group was dropped. The paper does not say which 24,998 prompts it used. Its per-category group counts are close to half of ours in every category, which fits a roughly random half.
 
 Answer extraction and categories come from the generation pipeline. The four rule verifiers (STRICT, LOOSE, NUMERIC, FLEX) are the author's code, unchanged. The error indicator, the modal-category rule, the one-way ICC estimator and the group-level bootstrap (400 resamples, seed 7) are taken unchanged from the author's `pilot_gate.py`. [Verifier pass](../src/rule_verify.py) · [Author's gate and ICC code](../src/pilot_gate.py) · [Reproduction script](../src/reproduce_paper.py) · [Full numeric output](reproduction.json)
 

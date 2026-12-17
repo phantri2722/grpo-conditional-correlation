@@ -1,0 +1,4 @@
+# Rollout sampling only (src/generate.py); needs a CUDA GPU.
+# Versions as pinned in notebooks/.
+vllm==0.10.2
+transformers==4.57.6

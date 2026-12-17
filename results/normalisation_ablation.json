@@ -132,6 +132,12 @@
       ]
     }
   },
+  "spaces_and_dfrac_only": {
+    "rho": 0.4535,
+    "error_share_removed": 0.8145,
+    "var_pi_share_removed": 0.8344,
+    "note": "the two dominant rules applied together, both sides, without the other four"
+  },
   "single_rule": {
     "trailing_period": {
       "gold": {

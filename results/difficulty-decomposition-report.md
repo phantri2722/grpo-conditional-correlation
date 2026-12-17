@@ -34,16 +34,33 @@ The opposite counterfactual, "give every prompt the same solve rate and keep its
 
 E[π | s] is estimated as the projection of π onto polynomials in s up to degree 4, the highest degree for which every moment involved can be estimated from 8 completions. Every moment has an exact unbiased estimator from each group's counts of accepted answers and errors, so the binomial noise of 8 samples is removed without splitting samples or shrinking estimates. Intervals come from 2,000 resamples of whole groups.
 
-**Validation.** On 400,000 synthetic prompts with a planted joint distribution of solve rate and format failure, the estimator recovered every component to within 0.0002:
+A polynomial projection captures only part of Var(E[π | s]), so the solve-rate term is a **lower bound**; any shortfall moves into the format term.
+
+**Validation.** On 400,000 synthetic prompts with a planted joint distribution of solve rate and format failure, the estimator recovered every component to within 0.0005. The planted solve-rate term is the exact Var(E[π | s]), computed from the known E[f | s], not a polynomial fit:
 
 | Quantity | Planted | Estimated |
 |---|---:|---:|
 | ρ | 0.4022 | 0.4022 |
 | Difficulty at the common format rate | 0.0397 | 0.0399 |
-| Explained by solve rate | 0.0272 | 0.0272 |
-| Format variation at a given difficulty | 0.3750 | 0.3750 |
+| Explained by solve rate | 0.0277 | 0.0272 |
+| Format variation at a given difficulty | 0.3745 | 0.3750 |
 
-When format failure was set constant, so that only difficulty could create correlation, the estimator attributed all of ρ to the solve rate. Run `python src/decompose_difficulty.py --selftest` to reproduce this check. On the real corpus, the moment estimate of ρ (0.5140) equals the paper's one-way ANOVA ICC (0.514), confirming that both target the same quantity.
+When format failure was set constant (f = 0.1), so that only difficulty could create correlation, the estimator attributed 0.0419 of the planted 0.0414 to the solve rate.
+
+The planted E[π | s] above is quadratic in s, which suits the projection. With shapes that are not smooth, the projection underestimates the solve-rate term:
+
+| Planted E[π \| s] | ρ | True solve-rate term | Estimate, d = 4 | Estimate, d = 3 |
+|---|---:|---:|---:|---:|
+| Step at s = 0.5 | 0.315 | 0.0356 | 0.0268 | 0.0264 |
+| Step at s = 0.9 | 0.628 | 0.2544 | 0.2068 | 0.1942 |
+| Spike near s = 0 | 0.386 | 0.0148 | 0.0134 | 0.0134 |
+| Band 0.4 < s < 0.6 | 0.379 | 0.2004 | 0.1083 | 0.0680 |
+
+In the step and band cases the estimate is still rising from d = 3 to d = 4. The spike case is flat across d but 10% low. The real data are flat across d (0.0174, 0.0174, 0.0175), which argues against a large shortfall but does not prove there is none.
+
+**Simulation noise.** Repeating the smooth and constant-format scenarios 20 times (`--selftest --reps 20`, output in `results/selftest_output.txt`), a single run's error has a standard deviation of 0.0005 for the solve-rate term (0.0002 with constant format) and 0.0015 for ρ. The mean error is within ±0.0001 of zero for every component, so the gaps above are Monte Carlo noise, not bias.
+
+**Fixed reference.** The paper's indicator picks FLEX or LOOSE per group, so a completion's error can depend on its siblings. Using LOOSE as the reference for every group (`--reference loose`, output in `results/difficulty_decomposition_loose_ref.json`) removes that dependence. It gives ρ = 0.502 [0.481, 0.524], of which the solve rate explains 0.0150 (3.0%), stable across degrees (0.0099, 0.0149, 0.0150, 0.0150). Among groups with at least 4 accepted answers, 93.9% have no rejections, 3.6% have all rejected and 2.6% are mixed. The per-group reference choice does not drive the result. Run `python src/decompose_difficulty.py --selftest` to reproduce this check. On the real corpus, the moment estimate of ρ (0.5140) equals the paper's one-way ANOVA ICC (0.514), confirming that both target the same quantity.
 
 ## Result
 
@@ -103,11 +120,11 @@ Difficulty explains less than 8% of ρ in every subset. MATH has the highest ρ.
 
 ## Relation to the three-prompt pilot
 
-The [three-prompt pilot](three-prompt-icc-report.md) attributed 69% of the between-prompt component to solve rate. The two results are consistent. The pilot's three triangle prompts shared one answer form and similar format behaviour, so by design there was little between-prompt variation in format left to explain. Across the 50,000-prompt pool, gold answers are written in many different ways, and that variation dominates.
+The report cites the [three-prompt pilot](three-prompt-icc-report.md) only as a small supporting check. Its between-prompt split (69% to solve rate) rests on only three prompts, so it says nothing general. It does support one claim directly: each prompt's own ICC was near zero (0.0045, 0.0108 and −0.0025 for STRICT, every interval containing zero), measured against human-checked correctness labels. That is what Proposition 1 predicts for i.i.d. completions scored by a deterministic verifier. Across the 49,864-prompt pool, gold answers are written in many different ways, and that format variation dominates.
 
 ## Caveats
 
-- **Difficulty is relative to the reference verifier.** A correct answer that LOOSE or FLEX cannot match counts as unsolved. Format failures by the reference are therefore counted as difficulty, not format. This mainly moves variance from format into difficulty, so the 3.4% is more likely an overestimate of the true difficulty share than an underestimate. A sensitivity check with a stronger equivalence checker (symbolic equality, or CompassVerifier on a sample) would confirm this.
+- **Difficulty is relative to the reference verifier.** A correct answer that LOOSE or FLEX cannot match counts as unsolved, and FLEX accepts some wrong answers. Both shift s, but a missed correct answer also never enters π, so the direction of the resulting bias in the 3.4% is not determined. A stronger equivalence checker (symbolic equality) or a few hundred hand-labelled groups would measure it.
 - **The decomposition is for the paper's error proxy.** It is not error measured against human correctness labels. It answers how much of the paper's reported ρ is difficulty, which is the question the paper leaves open.
 - **"Format at a given difficulty" is prompt-level.** It covers both how the gold answer is written and the policy's rendering habits for that prompt. The examples above suggest the gold answer's rendering does most of the work. Testing that directly with a gold-form covariate, which is fixed before any sampling, is the natural next step.
 - **There is no within-prompt dependence to remove.** The decomposition assumes completions are i.i.d. given the prompt. That holds by construction for independent sampling with a deterministic verifier, and the fixed-prompt pilot measured within-prompt ICCs near zero.

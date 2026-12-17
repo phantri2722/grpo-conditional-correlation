@@ -31,7 +31,8 @@ or shrinkage. Confidence intervals resample whole groups.
 Usage:
   python src/decompose_difficulty.py --verdicts outputs/verdicts_full \
       --rollouts data/grpo_groups --out results/difficulty_decomposition.json
-  python src/decompose_difficulty.py --selftest
+  python src/decompose_difficulty.py --selftest [--reps 20]
+  python src/decompose_difficulty.py ... --reference loose   (LOOSE as the reference everywhere)
 """
 
 import argparse
@@ -128,39 +129,78 @@ def analyse(groups, n_boot, seed):
 
 
 # ---------------------------------------------------------------- self-test
-def selftest(n=400_000, seed=0):
-    """Plant a known (s, f) distribution, compare estimates with the truth."""
+EF_FRAGILE, EF_ROBUST = 4 / 5.5, 0.2 / 20.2      # means of Beta(4, 1.5), Beta(0.2, 20)
+
+
+def _scenario(p_fragile, n, seed, const_f=None):
+    """Plant (s, f) with P(fragile | s) = p_fragile(s); return truth and estimate.
+
+    The truth for the solve-rate term is the exact Var(E[pi|s]), computed from
+    the known E[f|s], not a polynomial fit, so the projection's bias shows.
+    """
     rng = np.random.default_rng(seed)
-    # bimodal solve rates like the real corpus, format failure that depends on s
     s = np.where(rng.random(n) < 0.6, rng.beta(0.3, 6, n), rng.beta(3, 1.2, n))
-    p_fragile = 0.05 + 0.25 * (1 - s)              # harder prompts -> fragile formats
-    fragile = rng.random(n) < p_fragile
-    f = np.where(fragile, rng.beta(4, 1.5, n), rng.beta(0.2, 20, n))
+    if const_f is None:
+        p = p_fragile(s)
+        f = np.where(rng.random(n) < p, rng.beta(4, 1.5, n), rng.beta(0.2, 20, n))
+        cond = s * (p * EF_FRAGILE + (1 - p) * EF_ROBUST)          # exact E[pi | s]
+    else:
+        f = np.full(n, const_f)
+        cond = s * const_f
     pi = s * f
-    # truth, from the planted values
     mu = pi.mean(); denom = mu * (1 - mu)
-    X = np.vstack([s ** j for j in range(MAX_DEG + 1)]).T
-    fitted = X @ np.linalg.lstsq(X, pi, rcond=None)[0]
     truth = {"rho_total": pi.var() / denom,
              "rho_difficulty_common_format": (mu / s.mean()) ** 2 * s.var() / denom,
-             "rho_explained_by_solve_rate": fitted.var() / denom}
+             "rho_explained_by_solve_rate": cond.var() / denom}
     truth["rho_format_at_given_difficulty"] = truth["rho_total"] - truth["rho_explained_by_solve_rate"]
-    # simulate k = 8 completions
     R = rng.random((n, K)) < s[:, None]
     E = R & (rng.random((n, K)) < f[:, None])
     groups = list(zip(R.sum(1).tolist(), E.sum(1).tolist()))
-    est = decompose(*moments(*cells(groups)))
-    # the one-way ANOVA ICC on the simulated indicators, for comparison
+    return truth, decompose(*moments(*cells(groups))), groups
+
+
+def selftest(n=400_000, seed=0, reps=1):
+    """Plant known (s, f) distributions, compare estimates with the truth."""
+    # main scenario: bimodal solve rates, harder prompts -> fragile formats (smooth)
+    truth, est, groups = _scenario(lambda s: 0.05 + 0.25 * (1 - s), n, seed)
     from pilot_gate import icc_binary
     icc = icc_binary([[1] * xx + [0] * (K - xx) for _, xx in groups[:100_000]])[0]
     print(f"{'quantity':<34}{'planted':>10}{'estimated':>11}")
     for key in truth:
         print(f"{key:<34}{truth[key]:>10.4f}{est[key]:>11.4f}")
     print(f"{'one-way ANOVA ICC (100k groups)':<34}{'':>10}{icc:>11.4f}")
+    # solve-rate term under other shapes of E[pi|s]
+    print(f"\n{'scenario':<30}{'rho':>8}{'true expl.':>12}{'est. d=4':>10}   est. by degree d=1..4")
+    shapes = [("constant format (f = 0.1)", None, 0.1),
+              ("smooth (main scenario)", lambda s: 0.05 + 0.25 * (1 - s), None),
+              ("step at s = 0.5", lambda s: np.where(s < 0.5, 0.40, 0.05), None),
+              ("step at s = 0.9", lambda s: np.where(s > 0.9, 0.50, 0.03), None),
+              ("spike near s = 0", lambda s: np.where(s < 0.05, 0.60, 0.05), None),
+              ("band 0.4 < s < 0.6", lambda s: np.where((s > 0.4) & (s < 0.6), 0.80, 0.03), None)]
+    for name, shape, cf in shapes:
+        t, e, _ = _scenario(shape, n, seed, const_f=cf)
+        by_d = " ".join(f"{e['rho_explained_by_degree'][d]:.4f}" for d in range(1, MAX_DEG + 1))
+        print(f"{name:<30}{t['rho_total']:>8.4f}{t['rho_explained_by_solve_rate']:>12.4f}"
+              f"{e['rho_explained_by_solve_rate']:>10.4f}   {by_d}")
+    if reps > 1:
+        # Monte Carlo error of (estimate - planted): is the gap noise or bias?
+        print(f"\nestimate - planted over {reps} independent simulations (mean +- s.e.)")
+        for name, shape, cf in [("smooth (main scenario)", lambda s: 0.05 + 0.25 * (1 - s), None),
+                                ("constant format (f = 0.1)", None, 0.1)]:
+            d = defaultdict(list)
+            for r in range(reps):
+                t, e, _ = _scenario(shape, n, seed + 1000 + r, const_f=cf)
+                for key in t:
+                    d[key].append(e[key] - t[key])
+            print(name)
+            for key, v in d.items():
+                v = np.array(v)
+                print(f"  {key:<34}{v.mean():>+10.5f} +- {v.std(ddof=1) / np.sqrt(reps):.5f}"
+                      f"   (sd of one run {v.std(ddof=1):.5f})")
 
 
 # ---------------------------------------------------------------- data
-def load(verdict_dir, rollout_dir):
+def load(verdict_dir, rollout_dir, reference="paper"):
     rows = defaultdict(list)
     for fp in sorted(glob.glob(os.path.join(verdict_dir, "*_verdicts.jsonl"))):
         with open(fp, encoding="utf-8") as f:
@@ -175,7 +215,13 @@ def load(verdict_dir, rollout_dir):
                 source[g["group_id"]] = g["source"]
     groups, bad = [], 0
     for gid, vs in rows.items():
-        ref = "flex" if all(v["flex"] is not None for v in vs) else "loose"
+        # "paper": flex if flex parses all 8 completions, else loose (chosen per
+        # group, so a verdict depends on its siblings); "loose": loose for every
+        # group, so each verdict depends only on its own completion
+        if reference == "loose":
+            ref = "loose"
+        else:
+            ref = "flex" if all(v["flex"] is not None for v in vs) else "loose"
         R = [v[ref] for v in vs]
         S = [v["strict"] for v in vs]
         bad += sum(1 for r, s_ in zip(R, S) if s_ == 1 and r == 0)
@@ -192,12 +238,16 @@ def main():
     ap.add_argument("--n_boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--reps", type=int, default=1,
+                    help="with --selftest: repeat the main scenarios to get Monte Carlo errors")
+    ap.add_argument("--reference", choices=["paper", "loose"], default="paper",
+                    help="reference verifier in the error definition")
     args = ap.parse_args()
     if args.selftest:
-        selftest()
+        selftest(reps=args.reps)
         return
 
-    groups, bad = load(args.verdicts, args.rollouts)
+    groups, bad = load(args.verdicts, args.rollouts, args.reference)
     assert bad == 0, f"{bad} completions accepted by strict but rejected by the reference"
     ax = lambda gs: [(g["a"], g["x"]) for g in gs]
     report = {
@@ -232,6 +282,24 @@ def main():
         "0<f_hat<1": sum(1 for v in fhat if 0 < v < 1),
         "f_hat=1": sum(1 for v in fhat if v == 1),
     }
+    # all-or-nothing pattern for every threshold on the number of accepted answers
+    # (at a = 1 the observed f_hat can only be 0 or 1, so low thresholds flatter it)
+    report["format_failure_by_threshold"] = {}
+    for t in range(1, K + 1):
+        fh = [g["x"] / g["a"] for g in groups if g["a"] >= t]
+        report["format_failure_by_threshold"][f"a>={t}"] = {
+            "groups": len(fh),
+            "f_hat=0": round(sum(v == 0 for v in fh) / len(fh), 4),
+            "f_hat=1": round(sum(v == 1 for v in fh) / len(fh), 4),
+            "mixed": round(sum(0 < v < 1 for v in fh) / len(fh), 4)}
+    # groups whose reward signal STRICT erases: reference accepts some but not all
+    # answers (a usable group), yet STRICT rejects every one (degenerate, all 0)
+    lost = sum(1 for g in groups if 0 < g["a"] < K and g["x"] == g["a"])
+    allacc = sum(1 for g in groups if g["a"] == K and g["x"] == K)
+    report["strict_rejects_every_accepted_answer"] = {
+        "mixed_reference_groups_made_all_zero": lost,
+        "all_accepted_groups_made_all_zero": allacc,
+        "share_of_groups": round((lost + allacc) / len(groups), 4)}
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)

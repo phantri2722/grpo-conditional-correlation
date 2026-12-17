@@ -204,6 +204,11 @@ def main():
                 "share_of_baseline_var_pi": round(sh_var[r] / base_var, 4),
                 "var_pi_share_ci95": ci(boot_var[r])}
             for r in sorted(RULES, key=lambda r: -sh_var[r])},
+        "spaces_and_dfrac_only": {
+            "rho": round(float(both[frozenset({"spaces", "dfrac"})][0]), 4),
+            "error_share_removed": round(float(1 - both[frozenset({"spaces", "dfrac"})][1] / base_mu), 4),
+            "var_pi_share_removed": round(float(1 - both[frozenset({"spaces", "dfrac"})][2] / base_var), 4),
+            "note": "the two dominant rules applied together, both sides, without the other four"},
         "single_rule": {},
         "new_false_acceptances": {f"{side}:{'+'.join(sorted(S)) or 'none'}": fps[(side, S)]
                                   for side, S in cols if fps[(side, S)] > 0},
