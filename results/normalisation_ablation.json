@@ -1,0 +1,413 @@
+{
+  "n_groups": 49864,
+  "baseline_strict": {
+    "rho": 0.514,
+    "error_rate": 0.01435,
+    "var_pi": 0.007271
+  },
+  "all_rules_both_sides": {
+    "rho": 0.5885,
+    "rho_ci95": [
+      0.5325,
+      0.636
+    ],
+    "error_rate": 0.00177,
+    "var_pi": 0.001038,
+    "var_pi_share_removed": 0.8572,
+    "note": "STRICT with all six rules equals LOOSE; remaining errors are FLEX-only equivalences in FLEX-reference groups"
+  },
+  "shapley_both_sides": {
+    "spaces": {
+      "rho_reduction": 0.0904,
+      "rho_reduction_ci95": [
+        0.0631,
+        0.1207
+      ],
+      "share_of_baseline_rho": 0.1759,
+      "error_rate_reduction": 0.00549,
+      "error_rate_ci95": [
+        0.005,
+        0.006
+      ],
+      "share_of_baseline_errors": 0.3828,
+      "share_of_baseline_var_pi": 0.4947,
+      "var_pi_share_ci95": [
+        0.456,
+        0.5353
+      ]
+    },
+    "dfrac": {
+      "rho_reduction": -0.0954,
+      "rho_reduction_ci95": [
+        -0.1194,
+        -0.0692
+      ],
+      "share_of_baseline_rho": -0.1856,
+      "error_rate_reduction": 0.00626,
+      "error_rate_ci95": [
+        0.0058,
+        0.0068
+      ],
+      "share_of_baseline_errors": 0.4364,
+      "share_of_baseline_var_pi": 0.3445,
+      "var_pi_share_ci95": [
+        0.3073,
+        0.382
+      ]
+    },
+    "commas": {
+      "rho_reduction": -0.0045,
+      "rho_reduction_ci95": [
+        -0.0109,
+        0.0032
+      ],
+      "share_of_baseline_rho": -0.0088,
+      "error_rate_reduction": 0.00016,
+      "error_rate_ci95": [
+        0.0001,
+        0.0002
+      ],
+      "share_of_baseline_errors": 0.011,
+      "share_of_baseline_var_pi": 0.0089,
+      "var_pi_share_ci95": [
+        0.0018,
+        0.0194
+      ]
+    },
+    "trailing_period": {
+      "rho_reduction": -0.0564,
+      "rho_reduction_ci95": [
+        -0.0662,
+        -0.0465
+      ],
+      "share_of_baseline_rho": -0.1097,
+      "error_rate_reduction": 0.00057,
+      "error_rate_ci95": [
+        0.0005,
+        0.0007
+      ],
+      "share_of_baseline_errors": 0.04,
+      "share_of_baseline_var_pi": 0.0057,
+      "var_pi_share_ci95": [
+        0.0007,
+        0.0134
+      ]
+    },
+    "left_right": {
+      "rho_reduction": -0.0038,
+      "rho_reduction_ci95": [
+        -0.0072,
+        -0.0004
+      ],
+      "share_of_baseline_rho": -0.0075,
+      "error_rate_reduction": 7e-05,
+      "error_rate_ci95": [
+        0.0,
+        0.0001
+      ],
+      "share_of_baseline_errors": 0.0046,
+      "share_of_baseline_var_pi": 0.0035,
+      "var_pi_share_ci95": [
+        0.001,
+        0.0066
+      ]
+    },
+    "dollar": {
+      "rho_reduction": -0.0048,
+      "rho_reduction_ci95": [
+        -0.0072,
+        -0.0028
+      ],
+      "share_of_baseline_rho": -0.0094,
+      "error_rate_reduction": 3e-05,
+      "error_rate_ci95": [
+        0.0,
+        0.0
+      ],
+      "share_of_baseline_errors": 0.002,
+      "share_of_baseline_var_pi": -0.0001,
+      "var_pi_share_ci95": [
+        -0.0001,
+        -0.0
+      ]
+    }
+  },
+  "single_rule": {
+    "trailing_period": {
+      "gold": {
+        "rho": 0.5132,
+        "error_rate": 0.01431,
+        "var_pi_share_of_baseline": 0.9956
+      },
+      "pred": {
+        "rho": 0.5325,
+        "error_rate": 0.01384,
+        "var_pi_share_of_baseline": 0.9995
+      },
+      "both": {
+        "rho": 0.5318,
+        "error_rate": 0.0138,
+        "var_pi_share_of_baseline": 0.9952
+      }
+    },
+    "spaces": {
+      "gold": {
+        "rho": 0.4946,
+        "error_rate": 0.02107,
+        "var_pi_share_of_baseline": 1.4029
+      },
+      "pred": {
+        "rho": 0.455,
+        "error_rate": 0.0184,
+        "var_pi_share_of_baseline": 1.1302
+      },
+      "both": {
+        "rho": 0.4222,
+        "error_rate": 0.00894,
+        "var_pi_share_of_baseline": 0.5144
+      }
+    },
+    "commas": {
+      "gold": {
+        "rho": 0.5173,
+        "error_rate": 0.01599,
+        "var_pi_share_of_baseline": 1.1194
+      },
+      "pred": {
+        "rho": 0.5213,
+        "error_rate": 0.01598,
+        "var_pi_share_of_baseline": 1.1272
+      },
+      "both": {
+        "rho": 0.5151,
+        "error_rate": 0.0142,
+        "var_pi_share_of_baseline": 0.9914
+      }
+    },
+    "left_right": {
+      "gold": {
+        "rho": 0.5176,
+        "error_rate": 0.01457,
+        "var_pi_share_of_baseline": 1.022
+      },
+      "pred": {
+        "rho": 0.5176,
+        "error_rate": 0.01457,
+        "var_pi_share_of_baseline": 1.022
+      },
+      "both": {
+        "rho": 0.514,
+        "error_rate": 0.01435,
+        "var_pi_share_of_baseline": 1.0
+      }
+    },
+    "dollar": {
+      "gold": {
+        "rho": 0.514,
+        "error_rate": 0.01435,
+        "var_pi_share_of_baseline": 1.0
+      },
+      "pred": {
+        "rho": 0.5143,
+        "error_rate": 0.01434,
+        "var_pi_share_of_baseline": 1.0
+      },
+      "both": {
+        "rho": 0.5143,
+        "error_rate": 0.01434,
+        "var_pi_share_of_baseline": 1.0
+      }
+    },
+    "dfrac": {
+      "gold": {
+        "rho": 0.5945,
+        "error_rate": 0.00822,
+        "var_pi_share_of_baseline": 0.6667
+      },
+      "pred": {
+        "rho": 0.5165,
+        "error_rate": 0.01442,
+        "var_pi_share_of_baseline": 1.0095
+      },
+      "both": {
+        "rho": 0.5984,
+        "error_rate": 0.0081,
+        "var_pi_share_of_baseline": 0.6614
+      }
+    },
+    "ALL": {
+      "gold": {
+        "rho": 0.5345,
+        "error_rate": 0.01502,
+        "var_pi_share_of_baseline": 1.0874
+      },
+      "pred": {
+        "rho": 0.5037,
+        "error_rate": 0.01988,
+        "var_pi_share_of_baseline": 1.3497
+      },
+      "both": {
+        "rho": 0.5885,
+        "error_rate": 0.00177,
+        "var_pi_share_of_baseline": 0.1428
+      }
+    }
+  },
+  "new_false_acceptances": {},
+  "prevalence": {
+    "trailing_period": {
+      "gold_strings_changed": 0.0001,
+      "accepted_completions_changed": 0.0021
+    },
+    "spaces": {
+      "gold_strings_changed": 0.096,
+      "accepted_completions_changed": 0.0471
+    },
+    "commas": {
+      "gold_strings_changed": 0.0294,
+      "accepted_completions_changed": 0.0168
+    },
+    "left_right": {
+      "gold_strings_changed": 0.0029,
+      "accepted_completions_changed": 0.0017
+    },
+    "dollar": {
+      "gold_strings_changed": 0.0011,
+      "accepted_completions_changed": 0.0002
+    },
+    "dfrac": {
+      "gold_strings_changed": 0.0871,
+      "accepted_completions_changed": 0.0005
+    }
+  },
+  "residual_after_all_rules": {
+    "groups_with_errors": 206,
+    "top_pairs": [
+      {
+        "gold": "4",
+        "answer": "4.00",
+        "count": 42
+      },
+      {
+        "gold": "3",
+        "answer": "3.00",
+        "count": 38
+      },
+      {
+        "gold": "1",
+        "answer": "1.00",
+        "count": 30
+      },
+      {
+        "gold": "6",
+        "answer": "6.00",
+        "count": 28
+      },
+      {
+        "gold": "9",
+        "answer": "9.00",
+        "count": 22
+      },
+      {
+        "gold": "5",
+        "answer": "5.00",
+        "count": 20
+      },
+      {
+        "gold": "2",
+        "answer": "2.00",
+        "count": 17
+      },
+      {
+        "gold": "12",
+        "answer": "12.00",
+        "count": 17
+      },
+      {
+        "gold": "18",
+        "answer": "18.00",
+        "count": 17
+      },
+      {
+        "gold": "25",
+        "answer": "25.00",
+        "count": 16
+      },
+      {
+        "gold": "2/15",
+        "answer": "\\frac{2}{15}",
+        "count": 16
+      },
+      {
+        "gold": "7",
+        "answer": "7.00",
+        "count": 15
+      },
+      {
+        "gold": "78",
+        "answer": "78.00",
+        "count": 14
+      },
+      {
+        "gold": "11",
+        "answer": "11.00",
+        "count": 14
+      },
+      {
+        "gold": "8",
+        "answer": "8.00",
+        "count": 14
+      },
+      {
+        "gold": "36",
+        "answer": "36.00",
+        "count": 13
+      },
+      {
+        "gold": "30",
+        "answer": "30.00",
+        "count": 12
+      },
+      {
+        "gold": "42",
+        "answer": "42.00",
+        "count": 11
+      },
+      {
+        "gold": "32",
+        "answer": "32.00",
+        "count": 10
+      },
+      {
+        "gold": "4",
+        "answer": "4.0",
+        "count": 9
+      },
+      {
+        "gold": "6.125",
+        "answer": "\\frac{49}{8}",
+        "count": 8
+      },
+      {
+        "gold": "27201",
+        "answer": "27200",
+        "count": 8
+      },
+      {
+        "gold": "10.00",
+        "answer": "10",
+        "count": 8
+      },
+      {
+        "gold": "77",
+        "answer": "77.00",
+        "count": 8
+      },
+      {
+        "gold": ".175",
+        "answer": "0.175",
+        "count": 8
+      }
+    ]
+  }
+}
