@@ -217,7 +217,7 @@ Table~\ref{tab:decomp} gives the main result. The moment estimate of $\rho$ (0.5
 \caption{Decomposition of the pooled correlation (49,864 groups).}
 \label{tab:decomp}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrr}
 \toprule
 Component & Contribution [95\% CI] & Share \\
@@ -278,7 +278,7 @@ Among the 13,063 groups in which the reference accepted at least 4 of 8 answers,
 \footnotesize
 \begin{tabular}{ll}
 \toprule
-Gold answer & Most common completion answer \\
+Gold answer & Model's usual answer \\
 \midrule
 \texttt{\bs dfrac\{1\}\{6\}} & \texttt{\bs frac\{1\}\{6\}} (8 of 8) \\
 \texttt{\bs dfrac\{13\}\{51\}} & \texttt{\bs frac\{13\}\{51\}} (7 of 8) \\
@@ -314,15 +314,16 @@ Fig.~\ref{fig:decomp} repeats the decomposition by data source and by reference 
 ]
 \addplot[fill=dif, draw=white, line width=0.6pt] coordinates {
   (0.0175,P) (0.0317,DM) (0.0016,GS) (0.0250,MA) (0.0020,FL) (0.0268,LO)};
-\addplot[fill=fmt, draw=white, line width=0.6pt,
-  point meta=explicit,
-  nodes near coords={\pgfmathprintnumber[fixed,precision=3]{\pgfplotspointmeta}},
-  nodes near coords align={horizontal},
-  every node near coord/.append style={font=\footnotesize, text=black}]
-coordinates {
-  (0.4965,P) [0.514] (0.3773,DM) [0.409] (0.4290,GS) [0.431]
-  (0.6855,MA) [0.710] (0.6582,FL) [0.660] (0.4232,LO) [0.450]};
+\addplot[fill=fmt, draw=white, line width=0.6pt] coordinates {
+  (0.4965,P) (0.3773,DM) (0.4290,GS) (0.6855,MA) (0.6582,FL) (0.4232,LO)};
 \legend{Explained by solve rate, Format at given solve rate}
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.514,P)  {0.514};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.409,DM) {0.409};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.431,GS) {0.431};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.710,MA) {0.710};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.660,FL) {0.660};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.450,LO) {0.450};
+
 \end{axis}
 \end{tikzpicture}
 \caption{Decomposition of $\rho$ by data source and by the reference verifier used in the error definition. Numbers at the bar ends are the totals.}

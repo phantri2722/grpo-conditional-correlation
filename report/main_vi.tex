@@ -1,0 +1,383 @@
+% !TEX program = xelatex
+% Vietnamese version of main.tex. Compile with XeLaTeX
+% (Overleaf: Menu -> Settings -> Compiler -> XeLaTeX).
+\documentclass[conference]{IEEEtran}
+
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage[vietnamese]{babel}
+\addto\captionsvietnamese{%
+  \renewcommand{\abstractname}{Tóm tắt}%
+  \renewcommand{\refname}{Tài liệu tham khảo}%
+  \renewcommand{\figurename}{Hình}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\proofname}{Chứng minh}%
+}
+\renewcommand{\IEEEkeywordsname}{Từ khóa}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+
+% Categorical slots 1 and 2 of the reference chart palette.
+\definecolor{fmt}{HTML}{257DE0}
+\definecolor{dif}{HTML}{F47230}
+
+\newtheorem{proposition}{Mệnh đề}
+\newcommand{\bs}{\textbackslash}
+\newcommand{\cat}[1]{\texttt{\small #1}}
+\newcommand{\vf}[1]{\textsc{#1}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\E}{\mathbb{E}}
+
+\begin{document}
+
+\title{Thiên lệch định dạng theo đề bài,\\
+không phải độ khó: Phân rã tương quan lỗi\\
+bộ kiểm chứng trong nhóm GRPO}
+
+\author{\IEEEauthorblockN{Tên tác giả}
+\IEEEauthorblockA{\textit{Đơn vị công tác} \\
+Thành phố, Quốc gia \\
+email@example.com}}
+
+\maketitle
+
+\begin{abstract}
+Group Relative Policy Optimization (GRPO) chấm $k$ lời giải cho mỗi đề bài bằng một bộ kiểm chứng (verifier) tự động. Một nghiên cứu gần đây báo cáo hệ số tương quan lỗi của bộ kiểm chứng trong cùng nhóm là $\rho=0.530$ trên các lời giải của Qwen2.5-1.5B, tương ứng với cỡ mẫu hiệu dụng chỉ 1.70 trên 8. Nghiên cứu đó chưa trả lời được tương quan này phản ánh độ khó chung của đề bài hay định dạng đáp án chung. Báo cáo này trả lời câu hỏi đó. Thứ nhất, chúng tôi chỉ ra rằng các lời giải được lấy mẫu độc lập và chấm bằng bộ kiểm chứng tất định có tương quan bằng không khi biết đề bài, nên giá trị được báo cáo hoàn toàn là phương sai giữa các đề bài của tỷ lệ lỗi. Thứ hai, chúng tôi tái lập kết quả trên 49\,864 nhóm được lấy mẫu độc lập ($\rho=0.514$, khoảng tin cậy 95\% $[0.495,0.533]$). Thứ ba, chúng tôi phân rã phương sai giữa các đề bài bằng các ước lượng mômen không chệch chính xác dưới nhiễu nhị thức của 8 mẫu, đã được kiểm định trên dữ liệu mô phỏng. Khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của $\rho$; 96.6\% còn lại là biến thiên của lỗi định dạng giữa các đề bài có cùng tỷ lệ giải đúng. Lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài và bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết quen thuộc của mô hình (ví dụ \texttt{\bs dfrac} so với \texttt{\bs frac}). Vì vậy, các lỗi này là một thiên lệch cố định theo đề bài chứ không phải nhiễu có tương quan.
+\end{abstract}
+
+\begin{IEEEkeywords}
+học tăng cường với phần thưởng kiểm chứng được, GRPO, lỗi bộ kiểm chứng, tương quan nội lớp, phân rã phương sai
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Giới thiệu}
+
+Học tăng cường với phần thưởng kiểm chứng được (RLVR) huấn luyện các mô hình suy luận dựa trên phần thưởng do quy tắc chấm. GRPO~\cite{shao2024deepseekmath} lấy mẫu $k$ lời giải cho mỗi đề bài, chấm từng lời giải bằng một bộ kiểm chứng và trừ phần thưởng cho trung bình của nhóm. Việc lấy trung bình trên $k$ lời giải thường được xem là làm giảm ảnh hưởng của các lỗi chấm thỉnh thoảng xảy ra. Lập luận này đòi hỏi các lỗi phải độc lập trong nhóm.
+
+Xin~\cite{xin2026group} đã kiểm tra điều này trên các lời giải của Qwen2.5-1.5B và báo cáo hệ số tương quan nội lớp (ICC) gộp của lỗi bộ kiểm chứng trong nhóm là $\rho=0.530$, tức cỡ mẫu hiệu dụng Kish chỉ còn 1.70 trên 8. Tương quan tập trung ở các dạng đáp án có cấu trúc phức tạp như phân số, căn thức và khoảng. Nghiên cứu lưu ý rằng một nhóm là việc lấy mẫu lặp lại cho cùng một đề bài, nên tương quan ``có thể phản ánh cả độ khó chung của đề bài lẫn dạng đáp án chung'', và để việc tách hai yếu tố này cho nghiên cứu sau.
+
+Báo cáo này thực hiện việc tách đó. Các đóng góp gồm:
+\begin{enumerate}
+\item Một lập luận ngắn rằng, với lấy mẫu độc lập cùng phân phối (i.i.d.) và bộ kiểm chứng tất định, tương quan \emph{khi biết đề bài} bằng không theo cách xây dựng. Do đó $\rho$ được báo cáo hoàn toàn là phương sai giữa các đề bài của tỷ lệ lỗi, và câu hỏi còn lại là điều gì giải thích phương sai đó.
+\item Một lần tái lập độc lập trên 49\,864 nhóm từ tập đề bài của tác giả, cho $\rho=0.514$, đồng thời xác định chính xác định nghĩa lỗi trong mã nguồn của tác giả.
+\item Một phép phân rã $\rho$ thành phần do tỷ lệ giải đúng và phần do định dạng, dùng các ước lượng mômen không chệch chính xác dưới nhiễu nhị thức của 8 mẫu. Trên dữ liệu mô phỏng, các ước lượng khôi phục các thành phần đã cài sẵn với sai số dưới $2\times10^{-4}$.
+\item Phát hiện rằng tỷ lệ giải đúng chỉ giải thích 3.4\% của $\rho$; phần còn lại đến từ lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài, do cách viết đáp án chuẩn quyết định.
+\end{enumerate}
+
+% ======================================================================
+\section{Bối cảnh}
+
+\subsection{GRPO và nhiễu của bộ kiểm chứng}
+Với một đề bài có các phần thưởng $r_1,\dots,r_k$, GRPO gán lợi thế (advantage) $a_i=(r_i-\bar r)/(\mathrm{sd}(r)+\epsilon)$. Một nhóm có mọi phần thưởng bằng nhau là nhóm \emph{suy biến} và không đóng góp gradient từ phần thưởng~\cite{nie2026gradient}. Nhiều phương pháp hiệu chỉnh nhiễu mô hình hóa bộ kiểm chứng như một kênh có tỷ lệ dương tính giả và âm tính giả ở cấp tổng thể, và coi lỗi là độc lập giữa các mẫu~\cite{cai2025noisy,elmansouri2025noise,rad2026rate}. Lỗi kiểm chứng có hệ thống có thể làm việc huấn luyện chững lại hoặc sụp đổ tùy theo mẫu hình của lỗi chứ không chỉ theo tỷ lệ lỗi~\cite{egashira2026delay}, và các bộ kiểm chứng dựa trên quy tắc bỏ sót đáp án đúng nhiều hơn khi chính sách (policy) mạnh hơn~\cite{huang2026accuracy}.
+
+\subsection{Nghiên cứu nền tảng}
+Xin~\cite{xin2026group} lấy mẫu $k=8$ lời giải cho mỗi đề bài từ Qwen2.5-1.5B-Instruct~\cite{qwen2024qwen25} với nhiệt độ 0.9 và top-$p$ 0.95. Các đề bài lấy từ GSM8K~\cite{cobbe2021gsm8k}, MATH~\cite{hendrycks2021math} và DeepMath-103K~\cite{he2025deepmath}. Mỗi lời giải được chấm bởi bốn bộ kiểm chứng dựa trên quy tắc: \vf{strict} (khớp chuỗi chính xác), \vf{loose} (khớp chuỗi sau khi chuẩn hóa khoảng trắng và LaTeX), \vf{numeric} (so sánh số thuần với sai số tương đối $10^{-4}$) và \vf{flex} (như \vf{numeric}, thêm xử lý phần trăm, phân số và bộ không thứ tự). Đáp án được gán nhãn theo các nhóm dạng bề mặt của~\cite{xin2026where}. Thống kê được dùng là ICC hiệu ứng ngẫu nhiên một chiều trên các chỉ báo lỗi nhị phân, kèm hệ số thiết kế Kish~\cite{kish1965survey} như trong~\cite{kohli2026nine}.
+
+% ======================================================================
+\section{Lý thuyết}
+
+\subsection{ICC gộp là một đại lượng giữa các đề bài}
+Gọi $e_{gi}\in\{0,1\}$ là chỉ báo lỗi của lời giải $i$ cho đề bài $g$, và $\pi_g=P(e_{gi}=1\mid g)$, với $\mu=\E[\pi_g]$. Theo định luật hiệp phương sai toàn phần, với $i\neq j$,
+\begin{equation}
+\Cov(e_{gi},e_{gj})=\Var(\pi_g)+\E\!\left[\Cov(e_{gi},e_{gj}\mid g)\right],
+\end{equation}
+và $\Var(e_{gi})=\mu(1-\mu)$. Do đó tương quan gộp tách thành một phần giữa các đề bài $\Var(\pi_g)/(\mu(1-\mu))$ và một phần trong cùng đề bài.
+
+\begin{proposition}\label{prop:iid}
+Nếu $k$ lời giải của một đề bài được lấy i.i.d.\ từ chính sách và bộ kiểm chứng là một hàm tất định của lời giải và đề bài, thì $\Cov(e_{gi},e_{gj}\mid g)=0$ và
+\begin{equation}
+\rho=\frac{\Var(\pi_g)}{\mu(1-\mu)}.\label{eq:rho}
+\end{equation}
+\end{proposition}
+\begin{proof}
+Khi biết $g$, các lời giải $X_{g1},\dots,X_{gk}$ là i.i.d., và $e_{gi}=h(X_{gi},g)$ với một hàm cố định $h$. Hàm của các biến độc lập là độc lập, nên khi biết $g$ các $e_{gi}$ là i.i.d.\ Bernoulli$(\pi_g)$.
+\end{proof}
+
+ICC ANOVA một chiều trên dữ liệu nhị phân ước lượng~\eqref{eq:rho}. Vì vậy $\rho$ dương không cho thấy sự phụ thuộc giữa các lời giải, mà cho thấy tỷ lệ lỗi thay đổi giữa các đề bài. Dạng đáp án chung chỉ có thể tác động thông qua $\pi_g$, như một đặc tính về cách chính sách trả lời đề bài đó, nên câu hỏi ``độ khó hay định dạng'' thực chất là câu hỏi điều gì giải thích $\Var(\pi_g)$. Cũng vì lý do này, cỡ mẫu hiệu dụng $k/(1+(k-1)\rho)$ mô tả việc đo lặp lại một tỷ lệ lỗi cố định của từng đề bài, chứ không phải sự mất mát thông tin về chính sách.
+
+\subsection{Chỉ báo lỗi phân tích được thành tích}
+Trong mã nguồn của tác giả (Mục~\ref{sec:indicator}), lỗi so sánh phán quyết $S_{gi}$ của \vf{strict} với phán quyết $R_{gi}$ của một bộ kiểm chứng tham chiếu dễ dãi hơn, và $e_{gi}=\mathbb{1}[S_{gi}\neq R_{gi}]$. \vf{strict} không bao giờ chấp nhận một đáp án mà bộ tham chiếu bác bỏ (0 trên 398\,912 lời giải), nên
+\begin{equation}
+e_{gi}=R_{gi}\,(1-S_{gi}).
+\end{equation}
+Chúng tôi định nghĩa \emph{tỷ lệ giải đúng} $s_g=P(R_{gi}=1\mid g)$, \emph{độ khó} $1-s_g$, và \emph{tỷ lệ lỗi định dạng} $f_g=P(S_{gi}=0\mid R_{gi}=1,g)$. Khi đó, chính xác,
+\begin{equation}
+\pi_g=s_g\,f_g.\label{eq:factor}
+\end{equation}
+Độ khó ở đây được đo trên chính các lần thử của chính sách và tương đối so với bộ kiểm chứng tham chiếu. Nó mô tả chính sách này, khi lấy mẫu ở nhiệt độ này, làm tốt đến đâu trên đề bài, và đó chính là đại lượng quyết định $\pi_g$.
+
+\subsection{Phân rã bằng cách điều kiện hóa theo tỷ lệ giải đúng}
+Theo định luật phương sai toàn phần,
+\begin{equation}
+\Var(\pi)=\underbrace{\Var\!\left(\E[\pi\mid s]\right)}_{\text{giải thích bởi tỷ lệ giải đúng}}+\underbrace{\E\!\left[\Var(\pi\mid s)\right]}_{\text{định dạng khi cùng tỷ lệ giải đúng}}.\label{eq:ltv}
+\end{equation}
+Chúng tôi tách tiếp số hạng đầu bằng tỷ lệ lỗi định dạng gộp $f^*=\mu/\E[s]$, giúp giữ nguyên $\mu$:
+\begin{equation}
+\Var\!\left(\E[\pi\mid s]\right)=f^{*2}\Var(s)+\left[\Var\!\left(\E[\pi\mid s]\right)-f^{*2}\Var(s)\right].
+\end{equation}
+Phần thứ nhất là độ khó với một tỷ lệ lỗi định dạng chung. Phần trong ngoặc phản ánh lỗi định dạng thay đổi có hệ thống theo độ khó, và có thể âm. Chia mỗi số hạng cho $\mu(1-\mu)$ được đóng góp của nó vào $\rho$. Phản thực tế ngược lại, tức gán cho mọi đề bài cùng một tỷ lệ giải đúng nhưng giữ nguyên lỗi định dạng của chúng, là không nhận diện được, vì $f_g$ không bao giờ quan sát được ở những đề bài không có đáp án nào được chấp nhận.
+
+\subsection{Cận trên cho số hạng độ khó}
+Vì $\mu=f^*\,\bar s$ với $\bar s=\E[s]$, và $\Var(s)\le\bar s(1-\bar s)$,
+\begin{equation}
+\rho_{\text{khó}}=\frac{f^{*2}\Var(s)}{\mu(1-\mu)}=\frac{f^*\Var(s)}{\bar s(1-\mu)}\le\frac{f^*(1-\bar s)}{1-\mu}.\label{eq:bound}
+\end{equation}
+Khi lỗi định dạng hiếm, độ khó với một tỷ lệ lỗi định dạng chung không thể tạo ra tương quan lớn, dù tỷ lệ giải đúng biến thiên đến đâu.
+
+% ======================================================================
+\section{Phương pháp}
+
+\subsection{Kho dữ liệu}
+Chúng tôi lấy mẫu $k=8$ lời giải cho mỗi đề bài trong tập 50\,000 đề bài do tác giả công bố, dùng Qwen2.5-1.5B-Instruct với nhiệt độ 0.9, top-$p$ 0.95 và hạt giống ngẫu nhiên 20260904. Kết quả là 49\,864 nhóm đầy đủ: 34\,895 từ DeepMath, 7\,496 từ MATH và 7\,473 từ GSM8K, tổng cộng 398\,912 lời giải. Nghiên cứu gốc dùng 24\,998 nhóm. Phần trích xuất đáp án, phân loại và bốn bộ kiểm chứng là mã nguồn của tác giả, giữ nguyên.
+
+\subsection{Chỉ báo lỗi}\label{sec:indicator}
+Bài báo chỉ định nghĩa $e_i$ là ``một lỗi trên lời giải $i$''. Mã nguồn của tác giả định nghĩa nó là $\mathbb{1}[\vf{strict}\neq\vf{flex}]$ khi \vf{flex} phân tích được cả tám lời giải trong nhóm, và là $\mathbb{1}[\vf{strict}\neq\vf{loose}]$ cho cả nhóm trong trường hợp còn lại. Không có nhãn của con người nào được dùng. Trên kho dữ liệu của chúng tôi, phương án dự phòng \vf{loose} áp dụng cho 79.8\% số nhóm (39\,783). Lỗi xuất hiện ở 1.44\% số lời giải (5\,726), và mọi lỗi đều là trường hợp \vf{strict} bác bỏ một đáp án mà bộ tham chiếu chấp nhận. Chúng tôi dùng định nghĩa này xuyên suốt để phép phân rã áp dụng đúng cho đại lượng mà bài báo báo cáo.
+
+\subsection{Ước lượng mômen không chệch}
+Mỗi nhóm chỉ đóng góp hai số đếm: số đáp án được chấp nhận $a_g=\sum_i R_{gi}$ và số lỗi $x_g=\sum_i e_{gi}$. Vì các lời giải là i.i.d.\ khi biết đề bài và $e_{gi}\le R_{gi}$, lấy trung bình trên mọi cách chọn các lời giải phân biệt cho các ước lượng không chệch chính xác:
+\begin{align}
+\E[s^j]&=\E\!\left[\binom{a}{j}\Big/\binom{k}{j}\right],\quad j\le k,\\
+\E[\pi\,s^m]&=\E\!\left[x\binom{a-1}{m}\Big/\left(k\binom{k-1}{m}\right)\right],\quad m<k,\\
+\E[\pi^2]&=\E\!\left[x(x-1)/\left(k(k-1)\right)\right].
+\end{align}
+Các công thức này cho $\mu$, $\Var(s)$ và $\Var(\pi)$ với nhiễu nhị thức của 8 mẫu được loại bỏ chính xác, không cần chia mẫu hay co ước lượng. Chúng tôi xấp xỉ $\E[\pi\mid s]$ bằng phép chiếu $L_2$ của $\pi$ lên các đa thức bậc $d$ theo $s$. Hệ phương trình chuẩn của nó cần $\E[s^{j+l}]$ với $j+l\le 2d$, ước lượng được khi $d\le k/2=4$. Chúng tôi báo cáo $d=4$ và kiểm tra độ ổn định với $d=1,\dots,4$. Các khoảng tin cậy là phân vị từ 2\,000 lần lấy mẫu lại toàn bộ nhóm.
+
+\subsection{Kiểm định trên dữ liệu mô phỏng}
+Chúng tôi cài sẵn một phân phối đồng thời trên 400\,000 đề bài mô phỏng. Tỷ lệ giải đúng có hai đỉnh như trong dữ liệu thật, và đề bài khó hơn có khả năng mang định dạng dễ lỗi cao hơn. Sau đó chúng tôi mô phỏng 8 lời giải cho mỗi đề bài. Bảng~\ref{tab:synthetic} so sánh giá trị cài sẵn với giá trị ước lượng. Trong một phép thử thứ hai với tỷ lệ lỗi định dạng không đổi, khi chỉ độ khó có thể tạo ra tương quan, bộ ước lượng quy $0.0245$ trên tổng $0.0245$ đã cài cho tỷ lệ giải đúng và $-0.0003$ cho định dạng.
+
+\begin{table}[t]
+\centering
+\caption{Khôi phục các thành phần đã cài sẵn (400\,000 đề bài mô phỏng, $k=8$).}
+\label{tab:synthetic}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+Đại lượng & Cài sẵn & Ước lượng \\
+\midrule
+$\rho$ & 0.4022 & 0.4022 \\
+Độ khó với tỷ lệ định dạng chung & 0.0397 & 0.0399 \\
+Giải thích bởi tỷ lệ giải đúng & 0.0272 & 0.0272 \\
+Định dạng khi cùng tỷ lệ giải đúng & 0.3750 & 0.3750 \\
+\midrule
+ICC ANOVA một chiều & --- & 0.4026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\section{Kết quả}
+
+\subsection{Tái lập}
+Bảng~\ref{tab:repro} so sánh kho dữ liệu của chúng tôi với bài báo. Tương quan gộp được tái lập với các khoảng tin cậy chồng lấn nhau, còn phần thưởng trung bình và tỷ lệ nhóm suy biến khớp trong khoảng 0.01. \vf{numeric} và \vf{flex} không phân tích được khoảng 66\% số đáp án. Phần thưởng trung bình của bài báo cho hai bộ này chỉ được tái lập nếu những đáp án đó dùng lại phán quyết của \vf{loose}, điều mà bài báo không nêu. Nếu coi chúng là bị bác bỏ, phần thưởng trung bình là 0.229 và 0.232. Bài báo mô tả tỷ lệ suy biến là ``khoảng 6.3--6.5 lần'' mức tham chiếu đồng nhất $p^k+(1-p)^k$; chính bảng của bài báo cho 6.4--7.4 lần, và chúng tôi thu được 6.7--7.6 lần.
+
+\begin{table}[t]
+\centering
+\caption{Tái lập Bảng 1 và 3 của bài báo.}
+\label{tab:repro}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrr}
+\toprule
+& Bài báo~\cite{xin2026group} & Tái lập \\
+\midrule
+Số nhóm & 24\,998 & 49\,864 \\
+$\rho$ gộp & 0.530 & 0.514 \\
+KTC 95\% & $[0.500, 0.560]$ & $[0.495, 0.533]$ \\
+$n_{\text{eff}}$ Kish trên 8 & 1.70 & 1.74 \\
+\midrule
+Thưởng TB, \vf{strict} / \vf{loose} & 0.247 / 0.260 & 0.249 / 0.261 \\
+Thưởng TB, \vf{numeric} / \vf{flex} & 0.262 / 0.263 & 0.263 / 0.264 \\
+Suy biến, \vf{strict} / \vf{loose} & 0.670 / 0.648 & 0.681 / 0.657 \\
+Suy biến, \vf{numeric} / \vf{flex} & 0.648 / 0.648 & 0.658 / 0.658 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:cats} tái lập phân tích theo nhóm dạng đáp án, gán cho mỗi nhóm dạng phổ biến nhất trong các lời giải như mã nguồn của tác giả. Các dạng đơn vị và khoảng trắng có tương quan gần bằng không, còn các dạng có cấu trúc có tương quan 0.45--0.67, giống bài báo. Điểm khác biệt duy nhất, \cat{degree\_percent}, chỉ dựa trên 8 lỗi trong 1\,448 lời giải.
+
+\begin{table}[t]
+\centering
+\caption{Tương quan theo dạng đáp án ($\ge$100 nhóm).}
+\label{tab:cats}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+Dạng đáp án & $\rho$ bài báo & Số nhóm & $\rho$ tái lập & KTC 95\% \\
+\midrule
+\cat{degree\_percent} & $-0.001$ & 181 & 0.463 & $[0.28, 0.57]$ \\
+\cat{latex\_text\_unit} & $-0.001$ & 4\,736 & 0.035 & $[0.00, 0.07]$ \\
+\cat{trailing\_whitespace} & 0.093 & 3\,504 & 0.071 & $[0.03, 0.11]$ \\
+\cat{small\_numeric} & 0.381 & 17\,145 & 0.420 & $[0.37, 0.47]$ \\
+\cat{large\_numeric} & 0.660 & 462 & 0.478 & $[0.15, 0.66]$ \\
+\cat{latex\_frac} & 0.469 & 7\,692 & 0.452 & $[0.42, 0.48]$ \\
+\cat{interval\_or\_tuple} & 0.664 & 286 & 0.669 & $[0.62, 0.72]$ \\
+\cat{latex\_sqrt} & 0.685 & 539 & 0.625 & $[0.51, 0.72]$ \\
+\cat{symbolic\_other} & 0.586 & 15\,263 & 0.544 & $[0.50, 0.58]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phân rã}
+Bảng~\ref{tab:decomp} trình bày kết quả chính. Ước lượng mômen của $\rho$ (0.5140) bằng ICC ANOVA (0.514), xác nhận cả hai cùng ước lượng~\eqref{eq:rho}. Tỷ lệ giải đúng giải thích $0.0175$ của $\rho$, tức 3.4\%. Phần còn lại $0.4965$, tức 96.6\%, là biến thiên của lỗi định dạng giữa các đề bài có cùng tỷ lệ giải đúng. Số hạng tỷ lệ giải đúng ổn định theo bậc của phép chiếu: 0.0142, 0.0174, 0.0174 và 0.0175 với $d=1,\dots,4$.
+
+\begin{table}[t]
+\centering
+\caption{Phân rã tương quan gộp (49\,864 nhóm).}
+\label{tab:decomp}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrr}
+\toprule
+Thành phần & Đóng góp [KTC 95\%] & Tỷ trọng \\
+\midrule
+Độ khó, định dạng chung & 0.0270 $[0.0254, 0.0285]$ & 5.2\% \\
+Định dạng theo độ khó & $-0.0095$ $[-0.0105, -0.0068]$ & $-1.8\%$ \\
+\textbf{Do tỷ lệ giải đúng} & \textbf{0.0175} $[0.0157, 0.0207]$ & \textbf{3.4\%} \\
+\textbf{Định dạng, cùng tỷ lệ giải} & \textbf{0.4965} $[0.4763, 0.5155]$ & \textbf{96.6\%} \\
+\midrule
+Tổng $\rho$ & 0.5140 $[0.4938, 0.5333]$ & 100\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Số hạng độ khó nhỏ là hệ quả của~\eqref{eq:bound}. Với $f^*=0.055$ và $\bar s=0.263$, cận trên là $0.041$: ngay cả khi mọi đề bài đều luôn được giải hoặc không bao giờ được giải, độ khó với tỷ lệ định dạng chung cũng chỉ thêm được tối đa 0.041 vào tương quan 0.514.
+
+Số hạng âm ``định dạng thay đổi theo độ khó'' cho thấy đề bài khó hơn thực sự có định dạng dễ lỗi hơn. Hình~\ref{fig:fail} cho thấy tỷ lệ lỗi định dạng gộp giảm từ 11.3\% ở các nhóm có một đáp án được chấp nhận xuống 3.6\% ở các nhóm có cả tám đáp án được chấp nhận. Tỷ lệ lỗi cao hơn ở nơi ít đáp án được chấp nhận làm thu hẹp độ phân tán của tỷ lệ lỗi, nên mối liên hệ giữa độ khó và định dạng này lại \emph{làm giảm} nhẹ tương quan mà riêng tỷ lệ giải đúng sẽ tạo ra.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=4.4cm,
+  xlabel={Số đáp án được bộ tham chiếu chấp nhận (trên 8)},
+  ylabel={Lỗi định dạng (\%)},
+  xtick={1,...,8}, xmin=0.5, xmax=8.5,
+  ymin=0, ymax=13,
+  axis x line*=bottom, axis y line*=left,
+  ymajorgrids, grid style={gray!20},
+  tick label style={font=\footnotesize},
+  label style={font=\footnotesize},
+]
+\addplot[color=fmt, line width=1pt, mark=*, mark size=1.8pt,
+  error bars/.cd, y dir=both, y explicit, error bar style={line width=0.6pt}]
+coordinates {
+  (1,11.28) += (0,0.84) -= (0,0.83)
+  (2,10.24) += (0,1.06) -= (0,1.06)
+  (3,8.21)  += (0,1.16) -= (0,1.10)
+  (4,7.66)  += (0,1.19) -= (0,1.24)
+  (5,7.05)  += (0,1.20) -= (0,1.21)
+  (6,6.51)  += (0,1.09) -= (0,1.12)
+  (7,4.11)  += (0,0.75) -= (0,0.72)
+  (8,3.65)  += (0,0.43) -= (0,0.43)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Tỷ lệ đáp án được chấp nhận nhưng bị \vf{strict} bác bỏ, gộp theo các nhóm có cùng số đáp án được chấp nhận. Thanh sai số là khoảng tin cậy bootstrap 95\% theo nhóm.}
+\label{fig:fail}
+\end{figure}
+
+\subsection{Lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài}
+Trong 13\,063 nhóm mà bộ tham chiếu chấp nhận ít nhất 4 trên 8 đáp án, 92.5\% không có lần bác bỏ nào của \vf{strict}, 3.8\% có mọi đáp án được chấp nhận đều bị bác bỏ, và chỉ 3.7\% là hỗn hợp. Bảng~\ref{tab:examples} liệt kê các nhóm loại thứ hai được chọn ngẫu nhiên. Mô hình cố định một cách viết cho giá trị đúng, và cách viết đó khác với chuỗi đáp án chuẩn. Khi đó phán quyết cho một lời giải phụ thuộc vào đề bài chứ không phụ thuộc vào việc lời giải nào được lấy mẫu, và đó là lý do tương quan đi theo các dạng đáp án.
+
+\begin{table}[t]
+\centering
+\caption{Các nhóm mà \vf{strict} bác bỏ mọi đáp án được chấp nhận.}
+\label{tab:examples}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+Đáp án chuẩn & Mô hình thường viết \\
+\midrule
+\texttt{\bs dfrac\{1\}\{6\}} & \texttt{\bs frac\{1\}\{6\}} (8 trên 8) \\
+\texttt{\bs dfrac\{13\}\{51\}} & \texttt{\bs frac\{13\}\{51\}} (7 trên 8) \\
+\texttt{\bs dfrac\{\bs pi\}\{6\}} & \texttt{\bs frac\{\bs pi\}\{6\}} \\
+\texttt{6\ \bs pi} & \texttt{6\bs pi} (7 trên 8) \\
+\texttt{\bs left[-3,-\bs frac\{4\}\{3\}\bs right)} & \texttt{[-3, -\bs frac\{4\}\{3\})} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Độ vững trên các tập con}
+Hình~\ref{fig:decomp} lặp lại phép phân rã theo nguồn dữ liệu và theo bộ kiểm chứng tham chiếu. Tỷ lệ giải đúng giải thích dưới 8\% của $\rho$ trong mọi tập con: DeepMath 7.7\%, GSM8K 0.4\%, MATH 3.5\%, tham chiếu \vf{flex} 0.3\% và tham chiếu \vf{loose} 5.9\%. Trong tập con \vf{loose}, phép chiếu bậc 3 và bậc 4 không ổn định, và khoảng tin cậy rộng ($[0.008, 0.049]$). Các tập con còn lại ổn định theo bậc.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  xbar stacked,
+  width=\columnwidth, height=5.0cm,
+  bar width=8pt,
+  y dir=reverse,
+  symbolic y coords={P,DM,GS,MA,FL,LO},
+  ytick=data,
+  yticklabels={Gộp,DeepMath,GSM8K,MATH,TC \vf{flex},TC \vf{loose}},
+  xmin=0, xmax=0.85,
+  xlabel={Đóng góp vào $\rho$},
+  axis x line*=bottom, axis y line*=left,
+  xmajorgrids, grid style={gray!20},
+  tick label style={font=\footnotesize},
+  label style={font=\footnotesize},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=2,
+                draw=none, font=\footnotesize},
+]
+\addplot[fill=dif, draw=white, line width=0.6pt] coordinates {
+  (0.0175,P) (0.0317,DM) (0.0016,GS) (0.0250,MA) (0.0020,FL) (0.0268,LO)};
+\addplot[fill=fmt, draw=white, line width=0.6pt] coordinates {
+  (0.4965,P) (0.3773,DM) (0.4290,GS) (0.6855,MA) (0.6582,FL) (0.4232,LO)};
+\legend{Do tỷ lệ giải đúng, Định dạng khi cùng tỷ lệ giải đúng}
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.514,P)  {0.514};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.409,DM) {0.409};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.431,GS) {0.431};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.710,MA) {0.710};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.660,FL) {0.660};
+\node[anchor=west, font=\footnotesize, inner sep=2pt] at (axis cs:0.450,LO) {0.450};
+
+\end{axis}
+\end{tikzpicture}
+\caption{Phân rã $\rho$ theo nguồn dữ liệu và theo bộ kiểm chứng tham chiếu (TC) dùng trong định nghĩa lỗi. Số ở cuối mỗi thanh là tổng.}
+\label{fig:decomp}
+\end{figure}
+
+% ======================================================================
+\section{Thảo luận}
+
+\subsection{Thiên lệch, không phải nhiễu có tương quan}
+Mối lo thực tiễn của nghiên cứu gốc vẫn đúng: lấy trung bình trên $k$ lời giải không triệt tiêu được các lỗi này. Nhưng cơ chế khác với điều mà cách đặt vấn đề theo giả định độc lập gợi ý. Các lỗi không phải là nhiễu tình cờ có tương quan, mà là một thiên lệch cố định theo đề bài, $\pi_g=s_g f_g$, trong đó $f_g$ gần 0 hoặc gần 1 và chủ yếu do cách viết đáp án chuẩn quyết định. Cứ khoảng 27 đề bài được giải tốt thì có 1 đề mà mọi đáp án đúng đều bị bác bỏ. Cỡ mẫu hiệu dụng Kish 1.74 mô tả việc đo lặp lại thiên lệch đó, chứ không phải sự mất mát thông tin về chính sách.
+
+\subsection{Hàm ý cho việc khắc phục}
+Một thiên lệch chỉ phụ thuộc vào chuỗi đáp án chuẩn của đề bài sẽ không bị loại bỏ bằng cách giải tương quan giữa các lời giải hay kết hợp nhiều bộ kiểm chứng. Nó được loại bỏ bằng cách chuẩn hóa đáp án chuẩn và lời giải trước khi so sánh, ví dụ đổi \texttt{\bs dfrac} thành \texttt{\bs frac} và bỏ khoảng trắng, như \vf{loose} đã làm. Các phương pháp hiệu chỉnh nhiễu dựa trên tỷ lệ âm tính giả ở cấp tổng thể~\cite{cai2025noisy,elmansouri2025noise} sẽ dàn trải phần hiệu chỉnh lên mọi đề bài, trong khi lỗi chỉ nằm ở một tập con nhỏ và xác định được.
+
+\subsection{Liên hệ với một thí nghiệm thử có kiểm soát}
+Trong một thí nghiệm thử với ba đề bài về tam giác có cùng dạng đáp án, tỷ lệ giải đúng giải thích 69\% thành phần giữa các đề bài. Hai kết quả không mâu thuẫn: khi các đề bài được thiết kế cùng định dạng, còn rất ít biến thiên định dạng để giải thích. Trên toàn bộ tập đề bài, đáp án chuẩn được viết theo nhiều cách khác nhau, và chính biến thiên này chiếm ưu thế.
+
+% ======================================================================
+\section{Hạn chế}
+
+\begin{itemize}
+\item \emph{Độ khó là tương đối so với bộ kiểm chứng tham chiếu.} Một đáp án đúng mà \vf{loose} hay \vf{flex} không khớp được sẽ bị tính là chưa giải được, nên lỗi định dạng của chính bộ tham chiếu bị tính vào độ khó. Điều này chủ yếu chuyển phương sai từ định dạng sang độ khó, nên con số 3.4\% nhiều khả năng là ước lượng cao hơn thực tế hơn là thấp hơn. Chưa có phép kiểm tra nào với một phép thử tương đương mạnh hơn.
+\item \emph{Lỗi được dùng là đại lượng thay thế dựa trên sự bất đồng giữa các bộ kiểm chứng của bài báo}, không phải lỗi so với nhãn đúng sai của con người. Kết quả của chúng tôi nói về đại lượng mà bài báo báo cáo.
+\item \emph{Thành phần định dạng ở cấp đề bài.} Nó gộp cả cách viết đáp án chuẩn lẫn thói quen trình bày của mô hình cho đề bài đó. Các ví dụ chỉ ra cách viết đáp án chuẩn, nhưng chúng tôi chưa tách thành phần này bằng một biến giải thích về dạng đáp án chuẩn, vốn được cố định trước khi lấy mẫu.
+\item \emph{Một chính sách và một cấu hình lấy mẫu.} Độ khó và thói quen định dạng đều là đặc tính của Qwen2.5-1.5B ở nhiệt độ 0.9.
+\end{itemize}
+
+% ======================================================================
+\section{Kết luận}
+
+Tương quan lỗi bộ kiểm chứng trong nhóm được báo cáo cho các lời giải GRPO là một đại lượng giữa các đề bài: với lấy mẫu i.i.d., các lời giải của cùng một đề bài là độc lập. Trên 49\,864 nhóm tái lập, khác biệt về tỷ lệ giải đúng chỉ giải thích 3.4\% của tương quan này. Phần còn lại đến từ lỗi định dạng gần như ``tất cả hoặc không có gì'' trên từng đề bài, bắt nguồn từ sự không khớp giữa cách viết đáp án chuẩn và cách viết của mô hình. Trong bối cảnh này, lỗi bộ kiểm chứng nên được xem là một thiên lệch theo đề bài có thể khắc phục, bằng cách chuẩn hóa đáp án thay vì mô hình hóa tương quan giữa các lời giải.
+
+\section*{Mã nguồn và dữ liệu}
+Mã phân tích và kết quả của từng lần chạy có tại [URL kho mã].
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
