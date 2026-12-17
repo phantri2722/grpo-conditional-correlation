@@ -1,6 +1,6 @@
 # How much of the verifier-error correlation is prompt difficulty?
 
-Very little. Of the pooled within-group error correlation **ρ = 0.514**, differences in solve rate across prompts explain **0.017 (3.4%)**. The remaining **0.497 (96.6%)** comes from differences in format failure between prompts with the same solve rate. The paper's correlation is therefore mostly a prompt-level format effect, not a difficulty effect. For a given prompt, strict either rejects essentially every correct answer or none of them, and which it does is set mainly by how the gold answer is written. A typical case is a gold answer of `\dfrac{1}{6}` against a model that always writes `\frac{1}{6}`. The decomposition uses the paper's own error definition on our 49,864 reproduction groups. [Reproduction](reproduction-report.md) · [Decomposition script](../src/decompose_difficulty.py) · [Full numeric output](difficulty_decomposition.json)
+Very little. Of the pooled within-group error correlation **ρ = 0.514**, differences in solve rate across prompts explain **0.017 (3.4%)**. The remaining **0.497 (96.6%)** is the residual after that projection: format-failure differences between prompts with the same solve rate, plus any part of the solve-rate relationship the degree-4 polynomial misses. The residual alone does not name a mechanism. Two further results do: the true per-prompt format-failure probability is nearly all-or-nothing (below), and the [normalisation ablation](normalisation-ablation-report.md) traces it to string conventions. The paper's correlation is therefore mostly a prompt-level format effect, not a difficulty effect. For a given prompt, strict either rejects essentially every correct answer or none of them, and which it does is set mainly by how the gold answer is written. A typical case is a gold answer of `\dfrac{1}{6}` against a model that always writes `\frac{1}{6}`. The decomposition uses the paper's own error definition on our 49,864 reproduction groups. [Reproduction](reproduction-report.md) · [Decomposition script](../src/decompose_difficulty.py) · [Full numeric output](difficulty_decomposition.json)
 
 ## Definitions
 
@@ -60,7 +60,7 @@ In the step and band cases the estimate is still rising from d = 3 to d = 4. The
 
 **Simulation noise.** Repeating the smooth and constant-format scenarios 20 times (`--selftest --reps 20`, output in `results/selftest_output.txt`), a single run's error has a standard deviation of 0.0005 for the solve-rate term (0.0002 with constant format) and 0.0015 for ρ. The mean error is within ±0.0001 of zero for every component, so the gaps above are Monte Carlo noise, not bias.
 
-**Fixed reference.** The paper's indicator picks FLEX or LOOSE per group, so a completion's error can depend on its siblings. Using LOOSE as the reference for every group (`--reference loose`, output in `results/difficulty_decomposition_loose_ref.json`) removes that dependence. It gives ρ = 0.502 [0.481, 0.524], of which the solve rate explains 0.0150 (3.0%), stable across degrees (0.0099, 0.0149, 0.0150, 0.0150). Among groups with at least 4 accepted answers, 93.9% have no rejections, 3.6% have all rejected and 2.6% are mixed. The per-group reference choice does not drive the result. Run `python src/decompose_difficulty.py --selftest` to reproduce this check. On the real corpus, the moment estimate of ρ (0.5140) equals the paper's one-way ANOVA ICC (0.514), confirming that both target the same quantity.
+**Fixed reference.** The paper's indicator picks FLEX or LOOSE per group, so a completion's error can depend on its siblings. Using LOOSE as the reference for every group (`--reference loose`, output in `results/difficulty_decomposition_loose_ref.json`) removes that dependence. It gives ρ = 0.502 [0.481, 0.524], of which the solve rate explains 0.0150 (3.0%), stable across degrees (0.0099, 0.0149, 0.0150, 0.0150). Among groups with at least 4 accepted answers, 93.9% have no rejections, 3.6% have all rejected and 2.6% are mixed. The per-group reference choice does not drive the result. On the real corpus, the moment estimate of ρ (0.5140) agrees with the paper's one-way ANOVA ICC (0.514). This checks the implementation, not the i.i.d. assumption, since both are built from pairs of errors within a group. Under the paper's per-group reference, the moment formulas estimate averages over pairs and tuples of distinct completions in a group; they are exactly unbiased moments of s and π only under a fixed reference such as LOOSE.
 
 ## Result
 
@@ -69,7 +69,7 @@ In the step and band cases the estimate is still rising from d = 3 to d = 4. The
 | Difficulty at the common format rate | 0.0270 [0.0254, 0.0285] | 5.2% |
 | Format rate that changes with difficulty | −0.0095 [−0.0105, −0.0068] | −1.8% |
 | **Explained by solve rate** | **0.0175 [0.0157, 0.0207]** | **3.4%** |
-| **Format variation at a given difficulty** | **0.4965 [0.4763, 0.5155]** | **96.6%** |
+| **Residual after the solve-rate projection** | **0.4965 [0.4763, 0.5155]** | **96.6%** |
 | Total ρ | 0.5140 [0.4938, 0.5333] | 100% |
 
 The solve-rate contribution is stable across polynomial degree: 0.0142 for a linear fit, 0.0174 for quadratic, and 0.0175 for degree 4.
@@ -93,6 +93,17 @@ Format failure is close to all-or-nothing for each prompt. Among the 13,063 grou
 | None of the accepted answers rejected by STRICT | 12,085 | 92.5% |
 | Some but not all rejected | 488 | 3.7% |
 | **Every accepted answer rejected** | **490** | **3.8%** |
+
+These are observed proportions, and a prompt with an intermediate failure probability can show no rejections by chance (with f = 0.1 and four accepted answers, the chance is 0.66). The true f can be checked directly. Given a ≥ 2, x(a − x)/(a(a − 1)) is an unbiased estimate of f(1 − f) (`format_failure_population` in the JSON):
+
+| Reference | Groups | Mean f | Mean f(1 − f) | ICC of format failure | Prompts with 0.1 ≤ f ≤ 0.9 (Markov bound) |
+|---|---:|---:|---:|---:|---:|
+| Paper's, a ≥ 2 | 17,957 | 0.062 | 0.0062 | 0.893 | ≤ 6.9% |
+| Paper's, a ≥ 4 | 13,063 | 0.050 | 0.0068 | 0.857 | ≤ 7.5% |
+| Fixed LOOSE, a ≥ 2 | 17,902 | 0.056 | 0.0044 | 0.918 | ≤ 4.9% |
+| Fixed LOOSE, a ≥ 4 | 12,969 | 0.043 | 0.0044 | 0.893 | ≤ 4.9% |
+
+Most of the variance of format failure lies between prompts, so the all-or-nothing pattern is a property of the prompts, not of small samples. The estimate is exactly unbiased under the fixed LOOSE reference, where accepted answers fail independently given the prompt.
 
 These randomly drawn examples, all from groups where STRICT rejected every accepted answer, show the mechanism. The policy settles on one rendering of the correct value, and that rendering doesn't match the gold string character for character:
 
@@ -126,7 +137,7 @@ The report cites the [three-prompt pilot](three-prompt-icc-report.md) only as a 
 
 - **Difficulty is relative to the reference verifier.** A correct answer that LOOSE or FLEX cannot match counts as unsolved, and FLEX accepts some wrong answers. Both shift s, but a missed correct answer also never enters π, so the direction of the resulting bias in the 3.4% is not determined. A stronger equivalence checker (symbolic equality) or a few hundred hand-labelled groups would measure it.
 - **The decomposition is for the paper's error proxy.** It is not error measured against human correctness labels. It answers how much of the paper's reported ρ is difficulty, which is the question the paper leaves open.
-- **"Format at a given difficulty" is prompt-level.** It covers both how the gold answer is written and the policy's rendering habits for that prompt. The examples above suggest the gold answer's rendering does most of the work. Testing that directly with a gold-form covariate, which is fixed before any sampling, is the natural next step.
+- **The residual is prompt-level.** It covers both how the gold answer is written and the policy's rendering habits for that prompt. The examples above suggest the gold answer's rendering does most of the work. Testing that directly with a gold-form covariate, which is fixed before any sampling, is the natural next step.
 - **There is no within-prompt dependence to remove.** The decomposition assumes completions are i.i.d. given the prompt. That holds by construction for independent sampling with a deterministic verifier, and the fixed-prompt pilot measured within-prompt ICCs near zero.
 
 ## Implications
@@ -142,6 +153,9 @@ python src/rule_verify.py --rollouts data/grpo_groups --out_dir outputs/verdicts
 python src/decompose_difficulty.py --verdicts outputs/verdicts_full \
     --rollouts data/grpo_groups --out results/difficulty_decomposition.json
 python src/decompose_difficulty.py --selftest
+# or, without the rollouts, from the published count table:
+python src/decompose_difficulty.py --counts results/prompt_counts.csv.gz \
+    --out results/difficulty_decomposition.json
 ```
 
 The decomposition takes about 7 seconds once the verdicts exist.

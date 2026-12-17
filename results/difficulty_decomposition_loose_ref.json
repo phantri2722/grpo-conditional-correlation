@@ -1,6 +1,6 @@
 {
   "definitions": {
-    "reference": "flex if flex parses all 8 completions, else loose (paper's rule)",
+    "reference": "loose for every group (fixed reference; each verdict depends only on its own completion)",
     "solve_rate": "s_g = P(reference accepts | g); difficulty = 1 - s_g",
     "format_failure": "f_g = P(strict rejects | reference accepts, g)",
     "error": "e = 1[strict != reference] = R (1 - S); pi_g = s_g f_g"
@@ -528,6 +528,24 @@
       "f_hat=0": 0.9497,
       "f_hat=1": 0.0202,
       "mixed": 0.0301
+    }
+  },
+  "format_failure_population": {
+    "a>=2": {
+      "groups": 17902,
+      "mean_f": 0.0562,
+      "mean_f_1_minus_f": 0.00437,
+      "icc_format_failure": 0.918,
+      "max_share_with_f_in_[0.1,0.9]": 0.049,
+      "max_share_with_f_in_[0.05,0.95]": 0.092
+    },
+    "a>=4": {
+      "groups": 12969,
+      "mean_f": 0.0427,
+      "mean_f_1_minus_f": 0.00439,
+      "icc_format_failure": 0.893,
+      "max_share_with_f_in_[0.1,0.9]": 0.049,
+      "max_share_with_f_in_[0.05,0.95]": 0.092
     }
   },
   "strict_rejects_every_accepted_answer": {

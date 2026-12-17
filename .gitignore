@@ -235,3 +235,6 @@ report/*.out
 report/*.synctex.gz
 report/*.pdf
 report/*.xdv
+
+data/
+docs/Are Verifier Errors Independent Within a GRPO Group.pdf

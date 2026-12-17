@@ -25,6 +25,9 @@ one-way ANOVA ICC for k = 8 (see decompose_difficulty.py).
 Usage:
   python src/normalisation_ablation.py --verdicts outputs/verdicts_full \
       --rollouts data/grpo_groups --out results/normalisation_ablation.json
+  python src/normalisation_ablation.py --counts results/prompt_counts.csv.gz --out ...
+      (same rho, error-rate and Shapley results from the published count table;
+       prevalence, residual pairs and false-acceptance counts need the text)
 """
 
 import argparse
@@ -69,19 +72,25 @@ def load(verdict_dir, rollout_dir):
                 by_group[r["group_id"]].append(r)
     for gid, rows in by_group.items():
         rows.sort(key=lambda r: r["cid"])
+        assert [r["cid"] for r in rows] == list(range(8)), f"verdict group {gid}: bad cids"
         name = "flex" if all(r["verdicts"]["flex"] is not None for r in rows) else "loose"
         ref[gid] = (name, [r["verdicts"][name] for r in rows])
-        loose[gid] = [r["verdicts"]["loose"] for r in rows]
-    groups = []
+        loose[gid] = ([r["verdicts"]["loose"] for r in rows], [r["verdicts"]["strict"] for r in rows])
+    groups, seen = [], []
     for fp in sorted(glob.glob(os.path.join(rollout_dir, "*.jsonl"))):
         with open(fp, encoding="utf-8") as f:
             for line in f:
                 g = json.loads(line)
                 comps = sorted(g["completions"], key=lambda c: c["cid"])
+                assert [c["cid"] for c in comps] == list(range(8)), f"rollout group {g['group_id']}: bad cids"
+                seen.append(g["group_id"])
                 name, R = ref[g["group_id"]]
                 groups.append({"gold": g["gt_answer"], "preds": [c["raw_answer"] for c in comps],
-                               "R": R, "ref": name, "loose": loose[g["group_id"]],
-                               "source": g["source"]})
+                               "R": R, "ref": name, "loose": loose[g["group_id"]][0],
+                               "strict": loose[g["group_id"]][1], "source": g["source"],
+                               "group_id": g["group_id"], "prompt_id": g.get("prompt_id", "")})
+    # every verdict group has exactly one rollout group and vice versa
+    assert sorted(seen) == sorted(ref), "verdict and rollout group sets differ"
     return groups
 
 
@@ -94,6 +103,7 @@ def error_counts(groups, rules, side):
     for n, g in enumerate(groups):
         gold = normalise(g["gold"], g_rules)
         e = 0
+        assert len(g["preds"]) == len(g["R"]), "predictions and verdicts differ in length"
         for pred, r in zip(g["preds"], g["R"]):
             s = int(normalise(pred, p_rules) == gold)
             e += s != r
@@ -133,33 +143,43 @@ def shapley(values):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--verdicts", required=True)
-    ap.add_argument("--rollouts", required=True)
+    ap.add_argument("--verdicts")
+    ap.add_argument("--rollouts")
+    ap.add_argument("--counts", help="per-prompt count table instead of --verdicts/--rollouts")
     ap.add_argument("--out", required=True)
     ap.add_argument("--n_boot", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=7)
     args = ap.parse_args()
 
-    groups = load(args.verdicts, args.rollouts)
-    N = len(groups)
-
-    # sanity: no rules == STRICT error, all rules on both sides == LOOSE verdict
     all_rules = tuple(RULES)
-    mism = sum(int(normalise(p, all_rules) == normalise(g["gold"], all_rules)) != l
-               for g in groups for p, l in zip(g["preds"], g["loose"]))
-    assert mism == 0, f"all-rules STRICT differs from LOOSE on {mism} completions"
-
     subsets = [frozenset(S) for m in range(len(RULES) + 1)
                for S in itertools.combinations(RULES, m)]
     cols, X_cols, fps = [], [], {}
-    for S in subsets:
-        x, fp = error_counts(groups, tuple(r for r in RULES if r in S), "both")
-        cols.append(("both", S)); X_cols.append(x); fps[("both", S)] = fp
-    for side in ("gold", "pred"):
-        for S in [frozenset([r]) for r in RULES] + [frozenset(RULES)]:
-            x, fp = error_counts(groups, tuple(r for r in RULES if r in S), side)
-            cols.append((side, S)); X_cols.append(x); fps[(side, S)] = fp
-    X = np.column_stack(X_cols)
+    if args.counts:
+        import csv
+        import gzip
+        from export_counts import config_name, configs
+        cols = configs()
+        with gzip.open(args.counts, "rt", encoding="utf-8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        X = np.array([[int(r[config_name(side, S)]) for side, S in cols] for r in rows],
+                     dtype=np.int64)
+        N = len(rows)
+    else:
+        groups = load(args.verdicts, args.rollouts)
+        N = len(groups)
+        # sanity: no rules == STRICT error, all rules on both sides == LOOSE verdict
+        mism = sum(int(normalise(p, all_rules) == normalise(g["gold"], all_rules)) != l
+                   for g in groups for p, l in zip(g["preds"], g["loose"]))
+        assert mism == 0, f"all-rules STRICT differs from LOOSE on {mism} completions"
+        for S in subsets:
+            x, fp = error_counts(groups, tuple(r for r in RULES if r in S), "both")
+            cols.append(("both", S)); X_cols.append(x); fps[("both", S)] = fp
+        for side in ("gold", "pred"):
+            for S in [frozenset([r]) for r in RULES] + [frozenset(RULES)]:
+                x, fp = error_counts(groups, tuple(r for r in RULES if r in S), side)
+                cols.append((side, S)); X_cols.append(x); fps[(side, S)] = fp
+        X = np.column_stack(X_cols)
     idx = {c: i for i, c in enumerate(cols)}
 
     def table(rho, mu, var):
@@ -210,9 +230,10 @@ def main():
             "var_pi_share_removed": round(float(1 - both[frozenset({"spaces", "dfrac"})][2] / base_var), 4),
             "note": "the two dominant rules applied together, both sides, without the other four"},
         "single_rule": {},
-        "new_false_acceptances": {f"{side}:{'+'.join(sorted(S)) or 'none'}": fps[(side, S)]
-                                  for side, S in cols if fps[(side, S)] > 0},
     }
+    if not args.counts:
+        report["new_false_acceptances"] = {f"{side}:{'+'.join(sorted(S)) or 'none'}": fps[(side, S)]
+                                           for side, S in cols if fps[(side, S)] > 0}
     for r in RULES + ["ALL"]:
         S = frozenset(RULES) if r == "ALL" else frozenset([r])
         report["single_rule"][r] = {
@@ -220,6 +241,13 @@ def main():
                    "error_rate": round(float(mu[idx[(side, S)]]), 5),
                    "var_pi_share_of_baseline": round(float(var[idx[(side, S)]] / base_var), 4)}
             for side in ("gold", "pred", "both")}
+
+    if args.counts:
+        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
+        print(json.dumps(report, indent=2))
+        return
 
     # prevalence: how often each rule changes the gold string vs an accepted completion
     prev = {}

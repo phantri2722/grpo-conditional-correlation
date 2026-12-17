@@ -613,6 +613,24 @@
       "mixed": 0.0459
     }
   },
+  "format_failure_population": {
+    "a>=2": {
+      "groups": 17957,
+      "mean_f": 0.0617,
+      "mean_f_1_minus_f": 0.00619,
+      "icc_format_failure": 0.893,
+      "max_share_with_f_in_[0.1,0.9]": 0.069,
+      "max_share_with_f_in_[0.05,0.95]": 0.13
+    },
+    "a>=4": {
+      "groups": 13063,
+      "mean_f": 0.0497,
+      "mean_f_1_minus_f": 0.00677,
+      "icc_format_failure": 0.857,
+      "max_share_with_f_in_[0.1,0.9]": 0.075,
+      "max_share_with_f_in_[0.05,0.95]": 0.142
+    }
+  },
   "strict_rejects_every_accepted_answer": {
     "mixed_reference_groups_made_all_zero": 1346,
     "all_accepted_groups_made_all_zero": 135,

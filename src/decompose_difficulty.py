@@ -26,13 +26,19 @@ Every moment used is estimated without bias from a group's counts
   E[pi s^m]     = E[ x C(a-1, m) / (k C(k-1, m)) ]
   E[pi^2]       = E[ x (x-1) / (k (k-1)) ]
 so the binomial noise of 8 samples is removed exactly, with no sample split
-or shrinkage. Confidence intervals resample whole groups.
+or shrinkage. This is exact under a fixed reference (--reference loose). Under
+the paper's per-group reference, verdicts in a group are exchangeable but not
+independent, and the same formulas estimate averages over pairs and tuples of
+distinct completions in a group, as the ANOVA ICC does.
+Confidence intervals resample whole groups.
 
 Usage:
   python src/decompose_difficulty.py --verdicts outputs/verdicts_full \
       --rollouts data/grpo_groups --out results/difficulty_decomposition.json
   python src/decompose_difficulty.py --selftest [--reps 20]
   python src/decompose_difficulty.py ... --reference loose   (LOOSE as the reference everywhere)
+  python src/decompose_difficulty.py --counts results/prompt_counts.csv.gz \
+      [--reference loose] --out ...    (same results from the published count table)
 """
 
 import argparse
@@ -206,15 +212,22 @@ def load(verdict_dir, rollout_dir, reference="paper"):
         with open(fp, encoding="utf-8") as f:
             for line in f:
                 r = json.loads(line)
-                rows[r["group_id"]].append(r["verdicts"])
+                rows[r["group_id"]].append((r["cid"], r["verdicts"]))
     source = {}
     for fp in sorted(glob.glob(os.path.join(rollout_dir, "*.jsonl"))):
         with open(fp, encoding="utf-8") as f:
             for line in f:
                 g = json.loads(line)
                 source[g["group_id"]] = g["source"]
+                cids = sorted(c["cid"] for c in g["completions"])
+                assert cids == list(range(K)), f"rollout group {g['group_id']}: cids {cids}"
+    # integrity: same groups on both sides, each with completions 0..K-1 exactly once
+    assert set(rows) == set(source), "verdict and rollout group sets differ"
     groups, bad = [], 0
-    for gid, vs in rows.items():
+    for gid, cv in rows.items():
+        cv.sort(key=lambda t: t[0])
+        assert [c for c, _ in cv] == list(range(K)), f"verdict group {gid}: cids {[c for c, _ in cv]}"
+        vs = [v for _, v in cv]
         # "paper": flex if flex parses all 8 completions, else loose (chosen per
         # group, so a verdict depends on its siblings); "loose": loose for every
         # group, so each verdict depends only on its own completion
@@ -230,10 +243,54 @@ def load(verdict_dir, rollout_dir, reference="paper"):
     return groups, bad
 
 
+def load_counts(path, reference="paper"):
+    """The same groups from the per-prompt count table (export_counts.py)."""
+    import csv
+    import gzip
+    groups = []
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if reference == "loose":
+                groups.append({"source": r["source"], "ref": "loose",
+                               "a": int(r["a_loose"]), "x": int(r["x_loose"])})
+            else:
+                groups.append({"source": r["source"], "ref": r["reference"],
+                               "a": int(r["a_paper"]), "x": int(r["x_paper"])})
+    return groups, 0      # export_counts.py asserts that strict never accepts more
+
+
+REFERENCE_TEXT = {
+    "paper": "flex if flex parses all 8 completions, else loose (paper's rule)",
+    "loose": "loose for every group (fixed reference; each verdict depends only on its own completion)",
+}
+
+
+def format_failure_population(groups, amin):
+    """All-or-nothing at the level of the true f_g, not the observed x/a.
+
+    Among groups with a >= amin (a >= 2 is needed), given a the accepted
+    answers are i.i.d. with failure probability f_g, so
+      x / a                    is unbiased for f_g
+      x (a - x) / (a (a - 1))  is unbiased for f_g (1 - f_g).
+    ICC_f = 1 - E[f(1-f)] / (fbar (1 - fbar)) is the share of the variance of
+    the format-failure indicator that lies between prompts (1 = every f_g is 0
+    or 1). Markov: P(delta <= f_g <= 1 - delta) <= E[f(1-f)] / (delta (1 - delta)).
+    """
+    a = np.array([g["a"] for g in groups if g["a"] >= amin], dtype=float)
+    x = np.array([g["x"] for g in groups if g["a"] >= amin], dtype=float)
+    fbar = float((x / a).mean())
+    q = float((x * (a - x) / (a * (a - 1))).mean())
+    return {"groups": int(len(a)), "mean_f": round(fbar, 4), "mean_f_1_minus_f": round(q, 5),
+            "icc_format_failure": round(1 - q / (fbar * (1 - fbar)), 3),
+            "max_share_with_f_in_[0.1,0.9]": round(q / 0.09, 3),
+            "max_share_with_f_in_[0.05,0.95]": round(q / 0.0475, 3)}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verdicts")
     ap.add_argument("--rollouts")
+    ap.add_argument("--counts", help="per-prompt count table instead of --verdicts/--rollouts")
     ap.add_argument("--out")
     ap.add_argument("--n_boot", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=7)
@@ -247,12 +304,15 @@ def main():
         selftest(reps=args.reps)
         return
 
-    groups, bad = load(args.verdicts, args.rollouts, args.reference)
+    if args.counts:
+        groups, bad = load_counts(args.counts, args.reference)
+    else:
+        groups, bad = load(args.verdicts, args.rollouts, args.reference)
     assert bad == 0, f"{bad} completions accepted by strict but rejected by the reference"
     ax = lambda gs: [(g["a"], g["x"]) for g in gs]
     report = {
         "definitions": {
-            "reference": "flex if flex parses all 8 completions, else loose (paper's rule)",
+            "reference": REFERENCE_TEXT[args.reference],
             "solve_rate": "s_g = P(reference accepts | g); difficulty = 1 - s_g",
             "format_failure": "f_g = P(strict rejects | reference accepts, g)",
             "error": "e = 1[strict != reference] = R (1 - S); pi_g = s_g f_g",
@@ -292,6 +352,9 @@ def main():
             "f_hat=0": round(sum(v == 0 for v in fh) / len(fh), 4),
             "f_hat=1": round(sum(v == 1 for v in fh) / len(fh), 4),
             "mixed": round(sum(0 < v < 1 for v in fh) / len(fh), 4)}
+    # the same question for the true f_g, which x / a only estimates noisily
+    report["format_failure_population"] = {
+        f"a>={t}": format_failure_population(groups, t) for t in (2, 4)}
     # groups whose reward signal STRICT erases: reference accepts some but not all
     # answers (a usable group), yet STRICT rejects every one (degenerate, all 0)
     lost = sum(1 for g in groups if 0 < g["a"] < K and g["x"] == g["a"])

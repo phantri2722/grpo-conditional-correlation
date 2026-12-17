@@ -2,7 +2,7 @@
 
 Two string rules account for most of the format effect. Removing spaces accounts for **49.5%** of the between-prompt error variance behind the paper's correlation, and rewriting `\dfrac` as `\frac` accounts for **34.5%**. Together the six LOOSE rules remove **85.7%** of that variance and **88%** of the errors. The `\dfrac` effect sits entirely in the gold answers: 8.7% of gold strings use `\dfrac`, but only 0.05% of accepted completions do, so normalising the gold side alone removes it. Spaces must be removed on both sides, because removing them from one side creates as many mismatches as it fixes.
 
-The pooled ICC gives the opposite impression. After all six rules, ρ *rises* from 0.514 to 0.589, because the 12% of errors that remain are even more concentrated in a few prompts. ρ measures how concentrated errors are across prompts, not how many there are, so neither ρ nor its Kish effective sample size indicates how large the problem is. This ablation follows the [difficulty decomposition](difficulty-decomposition-report.md), which attributed 96.6% of ρ to format differences between prompts. [Ablation script](../src/normalisation_ablation.py) · [Full numeric output](normalisation_ablation.json)
+The pooled ICC gives the opposite impression. After all six rules, ρ *rises* from 0.514 to 0.589, because the 12% of errors that remain are even more concentrated in a few prompts. ρ measures how concentrated errors are across prompts, not how many there are, so neither ρ nor its Kish effective sample size indicates how large the problem is. This ablation follows the [difficulty decomposition](difficulty-decomposition-report.md), which found that solve rate explains only 3.4% of ρ and left 96.6% as a residual between prompts. [Ablation script](../src/normalisation_ablation.py) · [Full numeric output](normalisation_ablation.json)
 
 ## Design
 
@@ -87,7 +87,7 @@ Most are trailing decimal zeros, which this policy produces for whole prompts at
 
 1. **The paper's correlation is mostly two string conventions.** Spaces and `\dfrac` account for 84% of the between-prompt error variance. The rest is mostly trailing decimal zeros. All three can be fixed with simple normalisation applied to both sides before comparison, which LOOSE already does for the first two.
 2. **ρ is the wrong measure of severity.** Removing 88% of the errors with all six rules raised ρ from 0.514 to 0.589, while removing 82% with spaces and `\dfrac` alone lowered it to 0.454. A deterministic bias for each prompt produces a high ICC at any error rate, so the Kish effective sample size computed from ρ says nothing about how much a verifier harms training. The error rate, Var(π), or the number of affected groups are better summaries.
-3. **This confirms the decomposition.** The format component found earlier is concrete. It is mainly gold answers written with `\dfrac` and spaces, and the attribution is exact because only the verifier changes while the completions are held fixed.
+3. **This supplies the mechanism the decomposition could not.** The residual found earlier is concrete. It is mainly gold answers written with `\dfrac` and spaces, and the attribution is exact because only the verifier changes while the completions are held fixed.
 
 ## Caveats
 
@@ -102,4 +102,4 @@ python src/normalisation_ablation.py --verdicts outputs/verdicts_full \
     --rollouts data/grpo_groups --out results/normalisation_ablation.json
 ```
 
-This takes about a minute. It needs the verdicts from `src/rule_verify.py` and the rollouts in `data/grpo_groups`.
+This takes about a minute. It needs the verdicts from `src/rule_verify.py` and the rollouts in `data/grpo_groups`. Without the rollouts, `python src/normalisation_ablation.py --counts results/prompt_counts.csv.gz --out <file>` gives the same ρ, error-rate and Shapley results from the published count table, without the three text-based sections (rule prevalence, residual pairs, new false acceptances).

@@ -7,10 +7,14 @@ Write the pgfplots data files used by report/main.tex.
 Usage:
   python src/report_figures.py --verdicts outputs/verdicts_full \
       --decomposition results/difficulty_decomposition.json --out_dir report/figures
+  python src/report_figures.py --counts results/prompt_counts.csv.gz \
+      --decomposition results/difficulty_decomposition.json --out_dir report/figures
 """
 
 import argparse
+import csv
 import glob
+import gzip
 import json
 import os
 from collections import defaultdict
@@ -22,7 +26,8 @@ K = 8
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--verdicts", required=True)
+    ap.add_argument("--verdicts")
+    ap.add_argument("--counts", help="per-prompt count table instead of --verdicts")
     ap.add_argument("--decomposition", required=True)
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--n_boot", type=int, default=2000)
@@ -44,17 +49,22 @@ def main():
                 name, b["rho_explained_by_solve_rate"]["est"],
                 b["rho_format_at_given_difficulty"]["est"], b["rho_total"]["est"]))
 
-    groups = defaultdict(list)
-    for fp in sorted(glob.glob(os.path.join(args.verdicts, "*_verdicts.jsonl"))):
-        with open(fp, encoding="utf-8") as fh:
-            for line in fh:
-                r = json.loads(line)
-                groups[r["group_id"]].append(r["verdicts"])
+    counts = []                                   # (a, x) per group, corpus order
+    if args.counts:
+        with gzip.open(args.counts, "rt", encoding="utf-8", newline="") as fh:
+            counts = [(int(r["a_paper"]), int(r["x_paper"])) for r in csv.DictReader(fh)]
+    else:
+        groups = defaultdict(list)
+        for fp in sorted(glob.glob(os.path.join(args.verdicts, "*_verdicts.jsonl"))):
+            with open(fp, encoding="utf-8") as fh:
+                for line in fh:
+                    r = json.loads(line)
+                    groups[r["group_id"]].append(r["verdicts"])
+        for vs in groups.values():
+            ref = "flex" if all(v["flex"] is not None for v in vs) else "loose"
+            counts.append((sum(v[ref] for v in vs), sum(v[ref] != v["strict"] for v in vs)))
     by_a = defaultdict(list)
-    for vs in groups.values():
-        ref = "flex" if all(v["flex"] is not None for v in vs) else "loose"
-        a = sum(v[ref] for v in vs)
-        x = sum(v[ref] != v["strict"] for v in vs)
+    for a, x in counts:
         if a > 0:
             by_a[a].append(x)
     rng = np.random.default_rng(args.seed)
