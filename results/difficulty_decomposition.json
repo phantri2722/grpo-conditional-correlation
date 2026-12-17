@@ -1,0 +1,566 @@
+{
+  "definitions": {
+    "reference": "flex if flex parses all 8 completions, else loose (paper's rule)",
+    "solve_rate": "s_g = P(reference accepts | g); difficulty = 1 - s_g",
+    "format_failure": "f_g = P(strict rejects | reference accepts, g)",
+    "error": "e = 1[strict != reference] = R (1 - S); pi_g = s_g f_g"
+  },
+  "strict_accepts_reference_rejects": 0,
+  "solve_count_distribution": {
+    "0": 26958,
+    "1": 4949,
+    "2": 2788,
+    "3": 2106,
+    "4": 1593,
+    "5": 1453,
+    "6": 1663,
+    "7": 2451,
+    "8": 5903
+  },
+  "pooled": {
+    "n_groups": 49864,
+    "mu": {
+      "est": 0.01435,
+      "ci95": [
+        0.01354,
+        0.01518
+      ]
+    },
+    "mean_solve_rate": {
+      "est": 0.26281,
+      "ci95": [
+        0.25965,
+        0.266
+      ]
+    },
+    "var_solve_rate": {
+      "est": 0.12782,
+      "ci95": [
+        0.12637,
+        0.12933
+      ]
+    },
+    "pooled_format_failure_fstar": {
+      "est": 0.05462,
+      "ci95": [
+        0.05153,
+        0.05763
+      ]
+    },
+    "var_pi": {
+      "est": 0.00727,
+      "ci95": [
+        0.00669,
+        0.0079
+      ]
+    },
+    "rho_total": {
+      "est": 0.51396,
+      "ci95": [
+        0.49381,
+        0.53332
+      ]
+    },
+    "rho_difficulty_common_format": {
+      "est": 0.02695,
+      "ci95": [
+        0.0254,
+        0.02849
+      ],
+      "share_of_rho": 0.0524
+    },
+    "rho_format_tracking_difficulty": {
+      "est": -0.0095,
+      "ci95": [
+        -0.01045,
+        -0.00678
+      ],
+      "share_of_rho": -0.0185
+    },
+    "rho_explained_by_solve_rate": {
+      "est": 0.01745,
+      "ci95": [
+        0.01569,
+        0.02071
+      ],
+      "share_of_rho": 0.034
+    },
+    "rho_format_at_given_difficulty": {
+      "est": 0.4965,
+      "ci95": [
+        0.47625,
+        0.5155
+      ],
+      "share_of_rho": 0.966
+    },
+    "rho_explained_by_degree": {
+      "1": 0.0142,
+      "2": 0.0174,
+      "3": 0.0174,
+      "4": 0.0175
+    }
+  },
+  "by_source": {
+    "deepmath": {
+      "n_groups": 34895,
+      "mu": {
+        "est": 0.01081,
+        "ci95": [
+          0.01009,
+          0.01158
+        ]
+      },
+      "mean_solve_rate": {
+        "est": 0.10786,
+        "ci95": [
+          0.10568,
+          0.11002
+        ]
+      },
+      "var_solve_rate": {
+        "est": 0.03837,
+        "ci95": [
+          0.03714,
+          0.03958
+        ]
+      },
+      "pooled_format_failure_fstar": {
+        "est": 0.10023,
+        "ci95": [
+          0.09387,
+          0.10712
+        ]
+      },
+      "var_pi": {
+        "est": 0.00437,
+        "ci95": [
+          0.00389,
+          0.00486
+        ]
+      },
+      "rho_total": {
+        "est": 0.40893,
+        "ci95": [
+          0.38298,
+          0.43392
+        ]
+      },
+      "rho_difficulty_common_format": {
+        "est": 0.03604,
+        "ci95": [
+          0.03363,
+          0.03868
+        ],
+        "share_of_rho": 0.0881
+      },
+      "rho_format_tracking_difficulty": {
+        "est": -0.00438,
+        "ci95": [
+          -0.01389,
+          0.00723
+        ],
+        "share_of_rho": -0.0107
+      },
+      "rho_explained_by_solve_rate": {
+        "est": 0.03167,
+        "ci95": [
+          0.02168,
+          0.04313
+        ],
+        "share_of_rho": 0.0774
+      },
+      "rho_format_at_given_difficulty": {
+        "est": 0.37726,
+        "ci95": [
+          0.35379,
+          0.40043
+        ],
+        "share_of_rho": 0.9226
+      },
+      "rho_explained_by_degree": {
+        "1": 0.0309,
+        "2": 0.0309,
+        "3": 0.0316,
+        "4": 0.0317
+      }
+    },
+    "gsm8k": {
+      "n_groups": 7473,
+      "mu": {
+        "est": 0.01305,
+        "ci95": [
+          0.01121,
+          0.0149
+        ]
+      },
+      "mean_solve_rate": {
+        "est": 0.81709,
+        "ci95": [
+          0.8107,
+          0.82326
+        ]
+      },
+      "var_solve_rate": {
+        "est": 0.06463,
+        "ci95": [
+          0.06133,
+          0.06793
+        ]
+      },
+      "pooled_format_failure_fstar": {
+        "est": 0.01597,
+        "ci95": [
+          0.01374,
+          0.0182
+        ]
+      },
+      "var_pi": {
+        "est": 0.00555,
+        "ci95": [
+          0.00429,
+          0.00683
+        ]
+      },
+      "rho_total": {
+        "est": 0.43067,
+        "ci95": [
+          0.37404,
+          0.47959
+        ]
+      },
+      "rho_difficulty_common_format": {
+        "est": 0.00128,
+        "ci95": [
+          0.00109,
+          0.00148
+        ],
+        "share_of_rho": 0.003
+      },
+      "rho_format_tracking_difficulty": {
+        "est": 0.00034,
+        "ci95": [
+          -0.00015,
+          0.00251
+        ],
+        "share_of_rho": 0.0008
+      },
+      "rho_explained_by_solve_rate": {
+        "est": 0.00162,
+        "ci95": [
+          0.00106,
+          0.0038
+        ],
+        "share_of_rho": 0.0038
+      },
+      "rho_format_at_given_difficulty": {
+        "est": 0.42905,
+        "ci95": [
+          0.37134,
+          0.47701
+        ],
+        "share_of_rho": 0.9962
+      },
+      "rho_explained_by_degree": {
+        "1": 0.0015,
+        "2": 0.0016,
+        "3": 0.0016,
+        "4": 0.0016
+      }
+    },
+    "math": {
+      "n_groups": 7496,
+      "mu": {
+        "est": 0.03215,
+        "ci95": [
+          0.02885,
+          0.0357
+        ]
+      },
+      "mean_solve_rate": {
+        "est": 0.43156,
+        "ci95": [
+          0.42233,
+          0.44075
+        ]
+      },
+      "var_solve_rate": {
+        "est": 0.16069,
+        "ci95": [
+          0.15829,
+          0.16306
+        ]
+      },
+      "pooled_format_failure_fstar": {
+        "est": 0.0745,
+        "ci95": [
+          0.0668,
+          0.08255
+        ]
+      },
+      "var_pi": {
+        "est": 0.02211,
+        "ci95": [
+          0.01948,
+          0.02496
+        ]
+      },
+      "rho_total": {
+        "est": 0.71046,
+        "ci95": [
+          0.68161,
+          0.73738
+        ]
+      },
+      "rho_difficulty_common_format": {
+        "est": 0.02866,
+        "ci95": [
+          0.02554,
+          0.03198
+        ],
+        "share_of_rho": 0.0403
+      },
+      "rho_format_tracking_difficulty": {
+        "est": -0.0037,
+        "ci95": [
+          -0.03127,
+          0.04055
+        ],
+        "share_of_rho": -0.0052
+      },
+      "rho_explained_by_solve_rate": {
+        "est": 0.02496,
+        "ci95": [
+          -0.00408,
+          0.06907
+        ],
+        "share_of_rho": 0.0351
+      },
+      "rho_format_at_given_difficulty": {
+        "est": 0.6855,
+        "ci95": [
+          0.63532,
+          0.71784
+        ],
+        "share_of_rho": 0.9649
+      },
+      "rho_explained_by_degree": {
+        "1": 0.0248,
+        "2": 0.0262,
+        "3": 0.027,
+        "4": 0.025
+      }
+    }
+  },
+  "by_reference": {
+    "flex": {
+      "n_groups": 10081,
+      "mu": {
+        "est": 0.02159,
+        "ci95": [
+          0.01936,
+          0.02402
+        ]
+      },
+      "mean_solve_rate": {
+        "est": 0.81876,
+        "ci95": [
+          0.81318,
+          0.82463
+        ]
+      },
+      "var_solve_rate": {
+        "est": 0.07287,
+        "ci95": [
+          0.06965,
+          0.07609
+        ]
+      },
+      "pooled_format_failure_fstar": {
+        "est": 0.02637,
+        "ci95": [
+          0.02363,
+          0.02929
+        ]
+      },
+      "var_pi": {
+        "est": 0.01395,
+        "ci95": [
+          0.01205,
+          0.01598
+        ]
+      },
+      "rho_total": {
+        "est": 0.66026,
+        "ci95": [
+          0.62536,
+          0.69059
+        ]
+      },
+      "rho_difficulty_common_format": {
+        "est": 0.0024,
+        "ci95": [
+          0.00213,
+          0.0027
+        ],
+        "share_of_rho": 0.0036
+      },
+      "rho_format_tracking_difficulty": {
+        "est": -0.00036,
+        "ci95": [
+          -0.00081,
+          0.00204
+        ],
+        "share_of_rho": -0.0005
+      },
+      "rho_explained_by_solve_rate": {
+        "est": 0.00204,
+        "ci95": [
+          0.00152,
+          0.00444
+        ],
+        "share_of_rho": 0.0031
+      },
+      "rho_format_at_given_difficulty": {
+        "est": 0.65822,
+        "ci95": [
+          0.62308,
+          0.6873
+        ],
+        "share_of_rho": 0.9969
+      },
+      "rho_explained_by_degree": {
+        "1": 0.002,
+        "2": 0.002,
+        "3": 0.002,
+        "4": 0.002
+      }
+    },
+    "loose": {
+      "n_groups": 39783,
+      "mu": {
+        "est": 0.01252,
+        "ci95": [
+          0.01175,
+          0.01333
+        ]
+      },
+      "mean_solve_rate": {
+        "est": 0.12194,
+        "ci95": [
+          0.11964,
+          0.12418
+        ]
+      },
+      "var_solve_rate": {
+        "est": 0.04358,
+        "ci95": [
+          0.04238,
+          0.04473
+        ]
+      },
+      "pooled_format_failure_fstar": {
+        "est": 0.10269,
+        "ci95": [
+          0.0966,
+          0.10893
+        ]
+      },
+      "var_pi": {
+        "est": 0.00556,
+        "ci95": [
+          0.00503,
+          0.00611
+        ]
+      },
+      "rho_total": {
+        "est": 0.44997,
+        "ci95": [
+          0.42723,
+          0.47154
+        ]
+      },
+      "rho_difficulty_common_format": {
+        "est": 0.03716,
+        "ci95": [
+          0.0349,
+          0.03957
+        ],
+        "share_of_rho": 0.0826
+      },
+      "rho_format_tracking_difficulty": {
+        "est": -0.0104,
+        "ci95": [
+          -0.02954,
+          0.01145
+        ],
+        "share_of_rho": -0.0231
+      },
+      "rho_explained_by_solve_rate": {
+        "est": 0.02677,
+        "ci95": [
+          0.00782,
+          0.04864
+        ],
+        "share_of_rho": 0.0595
+      },
+      "rho_format_at_given_difficulty": {
+        "est": 0.4232,
+        "ci95": [
+          0.39486,
+          0.45061
+        ],
+        "share_of_rho": 0.9405
+      },
+      "rho_explained_by_degree": {
+        "1": 0.0396,
+        "2": 0.0431,
+        "3": -0.0143,
+        "4": 0.0268
+      }
+    }
+  },
+  "errors_by_solve_count": {
+    "0": {
+      "groups": 26958,
+      "errors": 0
+    },
+    "1": {
+      "groups": 4949,
+      "errors": 558
+    },
+    "2": {
+      "groups": 2788,
+      "errors": 571
+    },
+    "3": {
+      "groups": 2106,
+      "errors": 519
+    },
+    "4": {
+      "groups": 1593,
+      "errors": 488
+    },
+    "5": {
+      "groups": 1453,
+      "errors": 512
+    },
+    "6": {
+      "groups": 1663,
+      "errors": 650
+    },
+    "7": {
+      "groups": 2451,
+      "errors": 705
+    },
+    "8": {
+      "groups": 5903,
+      "errors": 1723
+    }
+  },
+  "observed_format_failure_among_solved_groups": {
+    "groups": 22906,
+    "f_hat=0": 20882,
+    "0<f_hat<1": 543,
+    "f_hat=1": 1481
+  }
+}
