@@ -1,0 +1,218 @@
+{
+  "n_groups": 49864,
+  "n_completions": 398912,
+  "error_indicator": "pilot_gate.py: strict!=flex if flex parses all k, else strict!=loose",
+  "table1_pooled": {
+    "n_groups": 49864,
+    "error_rate": 0.01435,
+    "icc": 0.514,
+    "ci95": [
+      0.4954,
+      0.533
+    ],
+    "kish_n_eff": 1.74
+  },
+  "by_reference": {
+    "loose_fallback": {
+      "n_groups": 39783,
+      "error_rate": 0.01252,
+      "icc": 0.45,
+      "ci95": [
+        0.4247,
+        0.472
+      ],
+      "kish_n_eff": 1.928
+    },
+    "flex": {
+      "n_groups": 10081,
+      "error_rate": 0.02159,
+      "icc": 0.6603,
+      "ci95": [
+        0.6257,
+        0.6918
+      ],
+      "kish_n_eff": 1.423
+    }
+  },
+  "by_source": {
+    "deepmath": {
+      "n_groups": 34895,
+      "error_rate": 0.01081,
+      "icc": 0.4089,
+      "ci95": [
+        0.3794,
+        0.4345
+      ],
+      "kish_n_eff": 2.071
+    },
+    "gsm8k": {
+      "n_groups": 7473,
+      "error_rate": 0.01305,
+      "icc": 0.4307,
+      "ci95": [
+        0.3827,
+        0.481
+      ],
+      "kish_n_eff": 1.993
+    },
+    "math": {
+      "n_groups": 7496,
+      "error_rate": 0.03215,
+      "icc": 0.7105,
+      "ci95": [
+        0.6779,
+        0.7383
+      ],
+      "kish_n_eff": 1.339
+    }
+  },
+  "disagreement_direction": {
+    "strict=0,flex=1": 1741,
+    "strict=0,loose_fallback=1": 3985
+  },
+  "gate1_mixed_group_rate_loose": 0.3426,
+  "table2_by_modal_category": {
+    "small_numeric": {
+      "n_groups": 17145,
+      "error_rate": 0.00668,
+      "icc": 0.42,
+      "ci95": [
+        0.3732,
+        0.4673
+      ],
+      "kish_n_eff": 2.03
+    },
+    "symbolic_other": {
+      "n_groups": 15263,
+      "error_rate": 0.00993,
+      "icc": 0.5443,
+      "ci95": [
+        0.4998,
+        0.5831
+      ],
+      "kish_n_eff": 1.663
+    },
+    "latex_frac": {
+      "n_groups": 7692,
+      "error_rate": 0.04014,
+      "icc": 0.4521,
+      "ci95": [
+        0.423,
+        0.4844
+      ],
+      "kish_n_eff": 1.921
+    },
+    "latex_text_unit": {
+      "n_groups": 4736,
+      "error_rate": 0.00063,
+      "icc": 0.0351,
+      "ci95": [
+        -0.0004,
+        0.0709
+      ],
+      "kish_n_eff": 6.421
+    },
+    "trailing_whitespace": {
+      "n_groups": 3504,
+      "error_rate": 0.00264,
+      "icc": 0.071,
+      "ci95": [
+        0.0296,
+        0.1062
+      ],
+      "kish_n_eff": 5.345
+    },
+    "latex_sqrt": {
+      "n_groups": 539,
+      "error_rate": 0.03827,
+      "icc": 0.6251,
+      "ci95": [
+        0.5062,
+        0.7205
+      ],
+      "kish_n_eff": 1.488
+    },
+    "large_numeric": {
+      "n_groups": 462,
+      "error_rate": 0.01921,
+      "icc": 0.4775,
+      "ci95": [
+        0.1501,
+        0.6604
+      ],
+      "kish_n_eff": 1.842
+    },
+    "interval_or_tuple": {
+      "n_groups": 286,
+      "error_rate": 0.33916,
+      "icc": 0.6693,
+      "ci95": [
+        0.6168,
+        0.7218
+      ],
+      "kish_n_eff": 1.407
+    },
+    "degree_percent": {
+      "n_groups": 181,
+      "error_rate": 0.00552,
+      "icc": 0.4629,
+      "ci95": [
+        0.2827,
+        0.5714
+      ],
+      "kish_n_eff": 1.887
+    },
+    "set_or_list": {
+      "n_groups": 29,
+      "icc": "n<100"
+    },
+    "trailing_period": {
+      "n_groups": 27,
+      "icc": "n<100"
+    }
+  },
+  "table3_degeneracy": {
+    "strict": {
+      "mean_reward": 0.2485,
+      "observed_degenerate": 0.6806,
+      "homog_reference": 0.1018,
+      "gap": 0.5788,
+      "ratio": 6.69
+    },
+    "loose": {
+      "mean_reward": 0.261,
+      "observed_degenerate": 0.6574,
+      "homog_reference": 0.0889,
+      "gap": 0.5685,
+      "ratio": 7.39
+    },
+    "numeric[fallback_loose]": {
+      "mean_reward": 0.2632,
+      "observed_degenerate": 0.6581,
+      "homog_reference": 0.0868,
+      "gap": 0.5713,
+      "ratio": 7.58
+    },
+    "numeric[none_as_0]": {
+      "mean_reward": 0.2293,
+      "observed_degenerate": 0.7453,
+      "homog_reference": 0.1244,
+      "gap": 0.6209,
+      "ratio": 5.99
+    },
+    "flex[fallback_loose]": {
+      "mean_reward": 0.2635,
+      "observed_degenerate": 0.6577,
+      "homog_reference": 0.0866,
+      "gap": 0.5711,
+      "ratio": 7.59
+    },
+    "flex[none_as_0]": {
+      "mean_reward": 0.2319,
+      "observed_degenerate": 0.7409,
+      "homog_reference": 0.1211,
+      "gap": 0.6197,
+      "ratio": 6.12
+    }
+  }
+}
